@@ -785,69 +785,84 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const cookDaysCount = Math.max(0, totalActiveDays - eatOutDaysCount);
     const monthDays = eatOutDaysCount;
     const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
-    const drinkPerDay = clampNum(state.eatDrinkPerDay, 0, 500, 0);
+    const defaultDrink = clampNum(state.eatDrinkPerDay, 0, 500, 0);
 
-    // รองรับราคาอาหารแยกแต่ละมื้ออิสระ (เช้า / กลางวัน / เย็น / มื้อเสริม)
-    const defaultMealSlots = [
-        { label: 'มื้อเช้า', price: 40, egg: false },
-        { label: 'มื้อกลางวัน', price: 50, egg: false },
-        { label: 'มื้อเย็น', price: 45, egg: false },
-        { label: 'มื้อที่ 4', price: 0, egg: false }
-    ];
-    let mealSlots;
-    if (Array.isArray(state.eatMeals) && state.eatMeals.length >= 3) {
-        mealSlots = defaultMealSlots.map((def, idx) => {
-            const raw = state.eatMeals[idx] || {};
-            const p = clampNum(raw.price, 0, 500, def.price);
-            return {
-                label: def.label,
-                price: p,
-                egg: p > 0 ? Boolean(raw.egg) : false
-            };
-        });
-    } else {
-        const legacyMeals = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 4, 3);
-        const legacyPrice = clampNum(state.eatMealPrice, 15, 500, 45);
-        const legacyEggFreq = ['none', 'one', 'two', 'all'].includes(state.eatEggFreq) ? state.eatEggFreq : 'none';
-        const legacyEggs = legacyEggFreq === 'none' ? 0 : (legacyEggFreq === 'one' ? 1 : (legacyEggFreq === 'two' ? Math.min(2, legacyMeals) : legacyMeals));
-        mealSlots = defaultMealSlots.map((def, idx) => {
-            const active = idx < legacyMeals;
-            return {
-                label: def.label,
-                price: active ? legacyPrice : 0,
-                egg: active && idx < legacyEggs
-            };
-        });
-    }
+    // แม่แบบเริ่มต้นสำหรับวันที่ยังไม่ได้ปรับรายวัน (1–4 มื้อ)
+    const makeDefaultDayPlan = () => ({
+        mealCount: 3,
+        meals: [
+            { price: 40, egg: false },
+            { price: 50, egg: false },
+            { price: 45, egg: false },
+            { price: 45, egg: false }
+        ],
+        drink: defaultDrink
+    });
 
-    const activeMealSlots = mealSlots.filter(m => m.price > 0);
-    const mealsPerDay = activeMealSlots.length;
-    const eggCountPerDay = activeMealSlots.filter(m => m.egg).length;
-    const dailyMealCost = activeMealSlots.reduce((s, m) => s + m.price, 0);
-    const dailyEggCost = eggCountPerDay * eggPrice;
-    const defaultDailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
-    const mealPrice = mealsPerDay > 0 ? Math.round(dailyMealCost / mealsPerDay) : 0;
-    const mealBreakdownText = activeMealSlots.length > 0
-        ? activeMealSlots.map(m => `${m.label.replace('มื้อ', '')} ${m.price}฿${m.egg ? `+ไข่` : ''}`).join(' · ')
-        : 'ยังไม่ระบุราคามื้ออาหาร';
+    const calcSingleDayPlan = (plan) => {
+        const count = clampNum(plan && plan.mealCount, 1, 4, 3);
+        const rawMeals = Array.isArray(plan && plan.meals) ? plan.meals : [];
+        const meals = [];
+        let mealCost = 0;
+        let eggCount = 0;
+        let kcal = 0;
+        let protein = 0;
+        for (let i = 0; i < count; i++) {
+            const m = rawMeals[i] || {};
+            const p = clampNum(m.price, 0, 500, 45);
+            const hasEgg = p > 0 && Boolean(m.egg);
+            meals.push({ price: p, egg: hasEgg });
+            mealCost += p;
+            if (hasEgg) eggCount++;
+            if (p > 0) {
+                kcal += p <= 45 ? 500 : (p <= 55 ? 640 : 720);
+                protein += p <= 45 ? 20 : (p <= 55 ? 27 : 30);
+            }
+        }
+        const drink = clampNum(plan && plan.drink, 0, 500, 0);
+        const total = mealCost + (eggCount * eggPrice) + drink;
+        kcal += eggCount * 115;
+        protein += eggCount * 6.5;
+        return { mealCount: count, meals, drink, mealCost, eggCount, total, kcal, protein };
+    };
 
-    // รองรับราคาที่ต่างกันในแต่ละวัน (eatOutDayCosts) สำหรับร้านที่ราคาไม่เท่ากัน
-    const customMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayCosts && typeof state.eatOutDayCosts === 'object')
-        ? state.eatOutDayCosts
+    const defaultPlanCalc = calcSingleDayPlan(makeDefaultDayPlan());
+    const defaultDailyTotal = defaultPlanCalc.total;
+
+    // คำนวณแยกอิสระทีละวันจาก state.eatOutDayPlans (ไม่เอาวันมารวมเป็นค่าตายตัวเดียวกัน)
+    const dayPlansMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayPlans && typeof state.eatOutDayPlans === 'object')
+        ? state.eatOutDayPlans
         : {};
     let monthlyTotal = 0;
+    let totalKcalSum = 0;
+    let totalProteinSum = 0;
+    let totalMealsSum = 0;
+    let totalEggsSum = 0;
     let customDaysCount = 0;
+    const perDayDetails = {};
+
     eatOutDayList.forEach(d => {
-        const customVal = Number(customMap[String(d)]);
-        if (Number.isFinite(customVal) && customVal > 0) {
-            monthlyTotal += customVal;
-            customDaysCount++;
-        } else {
-            monthlyTotal += defaultDailyTotal;
-        }
+        const key = String(d);
+        const hasPlan = Boolean(dayPlansMap[key] && typeof dayPlansMap[key] === 'object');
+        const detail = calcSingleDayPlan(hasPlan ? dayPlansMap[key] : makeDefaultDayPlan());
+        if (hasPlan) customDaysCount++;
+        perDayDetails[key] = { ...detail, isCustom: hasPlan };
+        monthlyTotal += detail.total;
+        totalKcalSum += detail.kcal;
+        totalProteinSum += detail.protein;
+        totalMealsSum += detail.mealCount;
+        totalEggsSum += detail.eggCount;
     });
+
     const dailyTotal = eatOutDaysCount > 0 ? (monthlyTotal / eatOutDaysCount) : defaultDailyTotal;
     const weeklyTotal = dailyTotal * Math.min(7, eatOutDaysCount);
+    const mealsPerDay = eatOutDaysCount > 0 ? Math.round(totalMealsSum / eatOutDaysCount) : 3;
+    const eggCountPerDay = eatOutDaysCount > 0 ? Math.round(totalEggsSum / eatOutDaysCount) : 0;
+    const mealPrice = totalMealsSum > 0 ? Math.round((monthlyTotal - (totalEggsSum * eggPrice)) / totalMealsSum) : 45;
+    const drinkPerDay = defaultDrink;
+    const mealBreakdownText = customDaysCount > 0
+        ? `เฉลี่ย ~${Math.round(dailyTotal)} ฿/วัน (ตั้งค่าแยกรายวัน ${customDaysCount} วัน)`
+        : `เฉลี่ย ~${Math.round(dailyTotal)} ฿/วัน (${mealsPerDay} มื้อ/วัน)`;
 
     const hasBudget = Boolean(budgetResult && budgetResult.hasBudget);
     const monthlyBudget = hasBudget ? budgetResult.monthlyBudget : 0;
@@ -855,11 +870,8 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const weeklyBudget = hasBudget ? budgetResult.weeklyBudget : 0;
     const monthlyDiff = monthlyBudget - monthlyTotal;
 
-    // ประมาณการพลังงานและโปรตีนคร่าวๆ ของอาหารตามสั่ง/ข้าวราดแกงไทย (คำนวณแยกตามราคาจริงของแต่ละมื้อ)
-    const estMealKcal = activeMealSlots.reduce((s, m) => s + (m.price <= 45 ? 500 : (m.price <= 55 ? 640 : 720)), 0);
-    const estMealProtein = activeMealSlots.reduce((s, m) => s + (m.price <= 45 ? 20 : (m.price <= 55 ? 27 : 30)), 0);
-    const estDailyKcal = estMealKcal + (eggCountPerDay * 115);
-    const estDailyProtein = Math.round(estMealProtein + (eggCountPerDay * 6.5));
+    const estDailyKcal = eatOutDaysCount > 0 ? Math.round(totalKcalSum / eatOutDaysCount) : Math.round(defaultPlanCalc.kcal);
+    const estDailyProtein = eatOutDaysCount > 0 ? Math.round(totalProteinSum / eatOutDaysCount) : Math.round(defaultPlanCalc.protein);
     const compareMealsCount = Math.max(1, mealsPerDay || 3);
 
     const tiers = [
@@ -934,14 +946,12 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
         defaultDailyTotal,
         monthDays,
         mealsPerDay,
-        mealSlots,
+        perDayDetails,
         mealBreakdownText,
         mealPrice,
         eggPrice,
         eggCountPerDay,
         drinkPerDay,
-        dailyMealCost,
-        dailyEggCost,
         dailyTotal,
         weeklyTotal,
         monthlyTotal,

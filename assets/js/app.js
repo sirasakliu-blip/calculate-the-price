@@ -22,16 +22,10 @@ const DEFAULT_STATE = {
     planMode: 'cook',
     combineModes: true,
     planPeriod: 'week',
-    eatMeals: [
-        { label: 'มื้อเช้า', price: 40, egg: false },
-        { label: 'มื้อกลางวัน', price: 50, egg: false },
-        { label: 'มื้อเย็น', price: 45, egg: false },
-        { label: 'มื้อที่ 4', price: 0, egg: false }
-    ],
     eatEggPrice: 10,
     eatDrinkPerDay: 0,
     eatOutDates: [],
-    eatOutDayCosts: {},
+    eatOutDayPlans: {},
     eatOutCalendarMonthKey: '',
     eatOutCalendarTouched: false,
     storeMode: 'multi',
@@ -104,24 +98,26 @@ function sanitizeState(raw) {
         });
     }
 
-    const cleanDayCosts = {};
-    if (merged.eatOutDayCosts && typeof merged.eatOutDayCosts === 'object') {
-        Object.entries(merged.eatOutDayCosts).forEach(([k, v]) => {
+    const cleanDayPlans = {};
+    if (merged.eatOutDayPlans && typeof merged.eatOutDayPlans === 'object') {
+        Object.entries(merged.eatOutDayPlans).forEach(([k, plan]) => {
             const d = Number(k);
-            const amt = Number(v);
-            if (Number.isInteger(d) && d >= 1 && d <= 31 && Number.isFinite(amt) && amt > 0 && amt <= 5000) {
-                cleanDayCosts[String(d)] = Math.round(amt);
+            if (!Number.isInteger(d) || d < 1 || d > 31 || !plan || typeof plan !== 'object') return;
+            const mc = clampNum(plan.mealCount, 1, 4, 3);
+            const rawMeals = Array.isArray(plan.meals) ? plan.meals : [];
+            const meals = [];
+            for (let i = 0; i < 4; i++) {
+                const m = rawMeals[i] || {};
+                const p = clampNum(m.price, 0, 500, 45);
+                meals.push({ price: p, egg: p > 0 ? Boolean(m.egg) : false });
             }
+            cleanDayPlans[String(d)] = {
+                mealCount: mc,
+                meals,
+                drink: clampNum(plan.drink, 0, 500, 0)
+            };
         });
     }
-
-    const cleanEatMeals = DEFAULT_STATE.eatMeals.map((def, idx) => {
-        if (Array.isArray(merged.eatMeals) && merged.eatMeals[idx]) {
-            const p = clampNum(merged.eatMeals[idx].price, 0, 500, def.price);
-            return { label: def.label, price: p, egg: p > 0 ? Boolean(merged.eatMeals[idx].egg) : false };
-        }
-        return { ...def };
-    });
 
     const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
     const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
@@ -145,13 +141,12 @@ function sanitizeState(raw) {
         planMode: merged.planMode === 'eatout' ? 'eatout' : 'cook',
         combineModes: merged.combineModes !== false,
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
-        eatMeals: cleanEatMeals,
         eatEggPrice: clampNum(merged.eatEggPrice, 0, 100, DEFAULT_STATE.eatEggPrice),
         eatDrinkPerDay: clampNum(merged.eatDrinkPerDay, 0, 500, 0),
         eatOutDates: Array.isArray(merged.eatOutDates)
             ? [...new Set(merged.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 31))].sort((a, b) => a - b)
             : [],
-        eatOutDayCosts: cleanDayCosts,
+        eatOutDayPlans: cleanDayPlans,
         eatOutCalendarMonthKey: typeof merged.eatOutCalendarMonthKey === 'string' ? merged.eatOutCalendarMonthKey : '',
         eatOutCalendarTouched: Boolean(merged.eatOutCalendarTouched),
         storeMode,
@@ -221,8 +216,6 @@ function syncInputs() {
     document.getElementById('in-pace').value = state.pace;
     const eatEggPriceEl = document.getElementById('in-eat-egg-price');
     if (eatEggPriceEl) eatEggPriceEl.value = state.eatEggPrice;
-    const eatDrinkEl = document.getElementById('in-eat-drink');
-    if (eatDrinkEl) eatDrinkEl.value = state.eatDrinkPerDay > 0 ? state.eatDrinkPerDay : '';
     const combineEl = document.getElementById('in-combine-modes');
     if (combineEl) combineEl.checked = state.combineModes !== false;
     updateTargetWeightVisibility();
@@ -317,55 +310,6 @@ function renderCalendarLabelsUI() {
 
 function renderEatOutControlsUI() {
     renderCalendarLabelsUI();
-    const grid = document.getElementById('eat-meals-grid');
-    if (!grid) return;
-
-    const slots = Array.isArray(state.eatMeals) && state.eatMeals.length >= 4
-        ? state.eatMeals
-        : DEFAULT_STATE.eatMeals;
-    const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
-    const drinkPerDay = clampNum(state.eatDrinkPerDay, 0, 500, 0);
-
-    let dailyTotal = drinkPerDay;
-    grid.innerHTML = slots.map((slot, idx) => {
-        const p = clampNum(slot.price, 0, 500, 0);
-        const hasEgg = p > 0 && Boolean(slot.egg);
-        const slotTotal = p + (hasEgg ? eggPrice : 0);
-        dailyTotal += slotTotal;
-
-        const quickBtns = [0, 40, 45, 50, 55, 60].map(q => {
-            const active = p === q;
-            const cls = active
-                ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
-                : 'border-line bg-surface text-muted hover:text-ink';
-            const lbl = q === 0 ? '0฿ ทำเอง' : `${q}฿`;
-            return `<button type="button" onclick="setMealSlotPrice(${idx}, ${q})" class="px-2 py-1 rounded border ${cls} text-[11px] transition">${lbl}</button>`;
-        }).join('');
-
-        return `
-            <div class="border ${p > 0 ? 'border-brandBorder/70 bg-surface' : 'border-line bg-canvas/60'} rounded-md p-3 space-y-2">
-                <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-semibold text-ink">${escapeHtml(slot.label)}</span>
-                    <span class="text-xs font-semibold ${p > 0 ? 'text-brandHover' : 'text-muted'} tabular">${p > 0 ? `${slotTotal} ฿` : 'ทำเอง / ไม่กิน'}</span>
-                </div>
-                <div class="flex flex-wrap gap-1">${quickBtns}</div>
-                <div class="flex items-center justify-between gap-2 pt-0.5">
-                    <input id="in-meal-price-${idx}" type="number" min="0" max="500" step="5" value="${p}" oninput="onMealSlotPriceInput(${idx})"
-                        class="w-20 rounded border border-line bg-surface px-2 py-1 text-xs text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ราคา">
-                    <label class="inline-flex items-center gap-1.5 text-[11px] ${p > 0 ? 'text-ink cursor-pointer' : 'text-muted opacity-50'} select-none">
-                        <input id="in-meal-egg-${idx}" type="checkbox" ${hasEgg ? 'checked' : ''} ${p <= 0 ? 'disabled' : ''} onchange="toggleMealSlotEgg(${idx}, this.checked)"
-                            class="rounded border-line text-brand focus:ring-brand">
-                        <span>+ไข่ (${eggPrice}฿)</span>
-                    </label>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    const badge = document.getElementById('eat-daily-default-badge');
-    if (badge) {
-        badge.textContent = `รวม ~${Math.round(dailyTotal).toLocaleString('th-TH')} ฿/วัน`;
-    }
 }
 
 function setMonthScope(scope) {
@@ -380,48 +324,11 @@ function setMonthScope(scope) {
     }
 }
 
-function setMealSlotPrice(idx, price) {
-    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
-    const p = clampNum(price, 0, 500, 0);
-    state.eatMeals[idx].price = p;
-    if (p <= 0) state.eatMeals[idx].egg = false;
-    renderEatOutControlsUI();
-    saveState();
-    renderShoppingList();
-}
-
-function onMealSlotPriceInput(idx) {
-    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
-    const el = document.getElementById('in-meal-price-' + idx);
-    if (!el) return;
-    const p = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
-    state.eatMeals[idx].price = p;
-    if (p <= 0) state.eatMeals[idx].egg = false;
-    saveState();
-    renderShoppingList();
-}
-
-function toggleMealSlotEgg(idx, checkedVal) {
-    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
-    const isChecked = typeof checkedVal === 'boolean'
-        ? checkedVal
-        : Boolean(document.getElementById('in-meal-egg-' + idx)?.checked);
-    state.eatMeals[idx].egg = isChecked && state.eatMeals[idx].price > 0;
-    renderEatOutControlsUI();
-    saveState();
-    renderShoppingList();
-}
-
 function onEatOutInputChange() {
     const eggPriceEl = document.getElementById('in-eat-egg-price');
-    const drinkEl = document.getElementById('in-eat-drink');
     if (eggPriceEl && eggPriceEl.value !== '') {
         state.eatEggPrice = clampNum(eggPriceEl.value, 0, 100, 10);
     }
-    if (drinkEl) {
-        state.eatDrinkPerDay = drinkEl.value === '' ? 0 : clampNum(drinkEl.value, 0, 500, 0);
-    }
-    renderEatOutControlsUI();
     saveState();
     renderShoppingList();
 }
@@ -1035,6 +942,43 @@ let lastSummaryText = '';
 
 let activeEditCalDay = null;
 
+function createDefaultDayPlanObj() {
+    return {
+        mealCount: 3,
+        meals: [
+            { price: 40, egg: false },
+            { price: 50, egg: false },
+            { price: 45, egg: false },
+            { price: 45, egg: false }
+        ],
+        drink: 0
+    };
+}
+
+function ensureDayPlansMap(cal) {
+    if (state.eatOutCalendarMonthKey !== cal.monthKey) {
+        state.eatOutDayPlans = {};
+        state.eatOutCalendarMonthKey = cal.monthKey;
+    }
+    if (!state.eatOutDayPlans || typeof state.eatOutDayPlans !== 'object') {
+        state.eatOutDayPlans = {};
+    }
+}
+
+function getOrCreateActiveDayPlan(cal, dayNum) {
+    ensureDayPlansMap(cal);
+    const key = String(dayNum);
+    if (!state.eatOutDayPlans[key] || typeof state.eatOutDayPlans[key] !== 'object') {
+        state.eatOutDayPlans[key] = createDefaultDayPlanObj();
+    }
+    const plan = state.eatOutDayPlans[key];
+    if (!Array.isArray(plan.meals) || plan.meals.length < 4) {
+        const def = createDefaultDayPlanObj().meals;
+        plan.meals = def.map((m, i) => (plan.meals && plan.meals[i] ? { ...plan.meals[i] } : { ...m }));
+    }
+    return plan;
+}
+
 function getSelectedEatOutDateSet(cal) {
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
@@ -1045,123 +989,120 @@ function getSelectedEatOutDateSet(cal) {
     return all;
 }
 
+function resolveActiveDay(cal) {
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
+    if (activeEditCalDay && activeEditCalDay >= startDay && activeEditCalDay <= cal.daysInMonth) {
+        return activeEditCalDay;
+    }
+    activeEditCalDay = cal.today >= startDay ? cal.today : startDay;
+    return activeEditCalDay;
+}
+
 function toggleEatOutDay(dayNum) {
     const cal = getCalendarMonthInfo();
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     const d = Number(dayNum);
     if (!Number.isInteger(d) || d < startDay || d > cal.daysInMonth) return;
+    // คลิกวันที่เพื่อเปิดดู/ปรับแผนมื้อ 1–4 ของวันนั้นแยกอิสระ
+    activeEditCalDay = d;
+    renderShoppingList();
+}
 
+function setActiveDayMode(mode) {
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
     const currentSet = getSelectedEatOutDateSet(cal);
-    if (!currentSet.has(d)) {
-        // วันทำเอง -> กดเพื่อติ๊กเป็นกินร้าน + เปิดแผงแก้ราคาเฉพาะวัน
-        currentSet.add(d);
-        state.eatOutDates = [...currentSet].sort((a, b) => a - b);
-        state.eatOutCalendarMonthKey = cal.monthKey;
-        state.eatOutCalendarTouched = true;
-        activeEditCalDay = d;
-        saveState();
-        renderShoppingList();
-        return;
-    }
-
-    // วันกินร้านอยู่แล้ว -> ถ้ายังไม่ได้เปิดแผงแก้ของวันนี้ ให้เปิดแผงแก้ราคาเฉพาะวัน
-    if (activeEditCalDay !== d) {
-        activeEditCalDay = d;
-        renderShoppingList();
-        return;
-    }
-
-    // ถ้าเปิดแผงแก้ของวันนี้อยู่แล้วและกดซ้ำ -> สลับกลับเป็นทำกินเอง
-    currentSet.delete(d);
-    if (state.eatOutDayCosts && state.eatOutDayCosts[String(d)]) {
-        delete state.eatOutDayCosts[String(d)];
-    }
-    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
-    state.eatOutCalendarMonthKey = cal.monthKey;
-    state.eatOutCalendarTouched = true;
-    activeEditCalDay = null;
-    saveState();
-    renderShoppingList();
-}
-
-function ensureActiveDayCustomMap(cal) {
-    if (state.eatOutCalendarMonthKey !== cal.monthKey) {
-        state.eatOutDayCosts = {};
-        state.eatOutCalendarMonthKey = cal.monthKey;
-    }
-    if (!state.eatOutDayCosts || typeof state.eatOutDayCosts !== 'object') {
-        state.eatOutDayCosts = {};
-    }
-}
-
-function addMealToActiveDay(amount) {
-    if (!activeEditCalDay) return;
-    const cal = getCalendarMonthInfo();
-    ensureActiveDayCustomMap(cal);
-    const key = String(activeEditCalDay);
-    const existing = Number(state.eatOutDayCosts[key]);
-    const base = Number.isFinite(existing) && existing > 0 ? existing : 0;
-    state.eatOutDayCosts[key] = Math.min(5000, Math.round(base + Number(amount)));
-    const currentSet = getSelectedEatOutDateSet(cal);
-    currentSet.add(activeEditCalDay);
-    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
-    state.eatOutCalendarTouched = true;
-    saveState();
-    renderShoppingList();
-}
-
-function clearActiveDayCost() {
-    if (!activeEditCalDay) return;
-    const cal = getCalendarMonthInfo();
-    ensureActiveDayCustomMap(cal);
-    delete state.eatOutDayCosts[String(activeEditCalDay)];
-    const inputEl = document.getElementById('in-cal-day-cost');
-    if (inputEl) inputEl.value = '0';
-    saveState();
-    renderShoppingList();
-}
-
-function onActiveDayCostInput() {
-    if (!activeEditCalDay) return;
-    const inputEl = document.getElementById('in-cal-day-cost');
-    if (!inputEl) return;
-    const cal = getCalendarMonthInfo();
-    ensureActiveDayCustomMap(cal);
-    const val = Number(inputEl.value);
-    if (inputEl.value === '' || !Number.isFinite(val) || val <= 0) {
-        delete state.eatOutDayCosts[String(activeEditCalDay)];
+    if (mode === 'cook') {
+        currentSet.delete(d);
     } else {
-        state.eatOutDayCosts[String(activeEditCalDay)] = Math.min(5000, Math.round(val));
+        currentSet.add(d);
+        getOrCreateActiveDayPlan(cal, d);
     }
-    saveState();
-    renderShoppingList();
-}
-
-function resetActiveDayToDefault() {
-    if (!activeEditCalDay) return;
-    const cal = getCalendarMonthInfo();
-    ensureActiveDayCustomMap(cal);
-    delete state.eatOutDayCosts[String(activeEditCalDay)];
-    saveState();
-    renderShoppingList();
-}
-
-function switchActiveDayToCook() {
-    if (!activeEditCalDay) return;
-    const cal = getCalendarMonthInfo();
-    const currentSet = getSelectedEatOutDateSet(cal);
-    currentSet.delete(activeEditCalDay);
-    if (state.eatOutDayCosts) delete state.eatOutDayCosts[String(activeEditCalDay)];
     state.eatOutDates = [...currentSet].sort((a, b) => a - b);
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
-    activeEditCalDay = null;
     saveState();
     renderShoppingList();
 }
 
-function closeDayEditor() {
-    activeEditCalDay = null;
+function setActiveDayMealCount(count) {
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const currentSet = getSelectedEatOutDateSet(cal);
+    currentSet.add(d);
+    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
+    state.eatOutCalendarTouched = true;
+    const plan = getOrCreateActiveDayPlan(cal, d);
+    plan.mealCount = clampNum(count, 1, 4, 3);
+    saveState();
+    renderShoppingList();
+}
+
+function setActiveDayMealPrice(mealIdx, price) {
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const plan = getOrCreateActiveDayPlan(cal, d);
+    if (!plan.meals[mealIdx]) return;
+    const p = clampNum(price, 0, 500, 45);
+    plan.meals[mealIdx].price = p;
+    if (p <= 0) plan.meals[mealIdx].egg = false;
+    saveState();
+    renderShoppingList();
+}
+
+function onActiveDayMealPriceInput(mealIdx) {
+    const el = document.getElementById('in-day-meal-price-' + mealIdx);
+    if (!el) return;
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const plan = getOrCreateActiveDayPlan(cal, d);
+    if (!plan.meals[mealIdx]) return;
+    const p = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
+    plan.meals[mealIdx].price = p;
+    if (p <= 0) plan.meals[mealIdx].egg = false;
+    saveState();
+    renderShoppingList();
+}
+
+function toggleActiveDayMealEgg(mealIdx, checkedVal) {
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const plan = getOrCreateActiveDayPlan(cal, d);
+    if (!plan.meals[mealIdx]) return;
+    const isChecked = typeof checkedVal === 'boolean'
+        ? checkedVal
+        : Boolean(document.getElementById('in-day-meal-egg-' + mealIdx)?.checked);
+    plan.meals[mealIdx].egg = isChecked && plan.meals[mealIdx].price > 0;
+    saveState();
+    renderShoppingList();
+}
+
+function onActiveDayDrinkInput() {
+    const el = document.getElementById('in-day-drink');
+    if (!el) return;
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const plan = getOrCreateActiveDayPlan(cal, d);
+    plan.drink = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
+    saveState();
+    renderShoppingList();
+}
+
+function copyActiveDayPlanToAllEatOut() {
+    const cal = getCalendarMonthInfo();
+    const d = resolveActiveDay(cal);
+    const src = getOrCreateActiveDayPlan(cal, d);
+    const selectedSet = getSelectedEatOutDateSet(cal);
+    selectedSet.forEach(targetDay => {
+        state.eatOutDayPlans[String(targetDay)] = {
+            mealCount: src.mealCount,
+            meals: src.meals.map(m => ({ price: m.price, egg: m.egg })),
+            drink: src.drink
+        };
+    });
+    state.eatOutCalendarMonthKey = cal.monthKey;
+    state.eatOutCalendarTouched = true;
+    saveState();
     renderShoppingList();
 }
 
@@ -1176,10 +1117,9 @@ function applyEatOutCalendarPreset(preset) {
         else if (preset === 'weekends' && (dow === 0 || dow === 6)) next.push(d);
     }
     state.eatOutDates = next;
-    state.eatOutDayCosts = {};
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
-    activeEditCalDay = null;
+    if (next.length > 0) activeEditCalDay = next[0];
     saveState();
     renderShoppingList();
 }
@@ -1190,17 +1130,16 @@ function renderEatOutCalendar(eo) {
     const cal = eo.cal;
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     const selectedSet = getSelectedEatOutDateSet(cal);
-    const customMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayCosts && typeof state.eatOutDayCosts === 'object')
-        ? state.eatOutDayCosts
-        : {};
+    const activeDay = resolveActiveDay(cal);
+    const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
 
     const titleEl = document.getElementById('eat-cal-title');
     if (titleEl) {
-        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกวันที่เพื่อติ๊กกินร้านหรือแก้ราคาเฉพาะวัน)`;
+        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกแต่ละวันเพื่อจัดมื้อ 1–4 แยกอิสระ)`;
     }
     const counterEl = document.getElementById('eat-cal-counter');
     if (counterEl) {
-        const customNote = eo.customDaysCount > 0 ? ` · ปรับราคาเฉพาะวัน ${eo.customDaysCount} วัน` : '';
+        const customNote = eo.customDaysCount > 0 ? ` · ปรับรายวันแล้ว ${eo.customDaysCount} วัน` : '';
         counterEl.textContent = `กินตามร้าน ${eo.eatOutDaysCount} วัน · ทำกินเอง ${eo.cookDaysCount} วัน (จากทั้งหมด ${eo.totalActiveDays} วัน${customNote})`;
     }
 
@@ -1212,10 +1151,8 @@ function renderEatOutCalendar(eo) {
         const isPast = d < startDay;
         const isToday = d === cal.today;
         const isEatOut = !isPast && selectedSet.has(d);
-        const isEditing = !isPast && activeEditCalDay === d;
-        const customCost = Number(customMap[String(d)]);
-        const hasCustom = isEatOut && Number.isFinite(customCost) && customCost > 0;
-        const dayPrice = hasCustom ? customCost : Math.round(eo.defaultDailyTotal);
+        const isEditing = !isPast && activeDay === d;
+        const detail = eo.perDayDetails && eo.perDayDetails[String(d)];
 
         if (isPast) {
             html += `<div class="py-1.5 px-1 rounded-md border border-line/50 bg-canvas text-center opacity-40 select-none">
@@ -1229,37 +1166,103 @@ function renderEatOutCalendar(eo) {
             const ringCls = isEditing
                 ? ' ring-2 ring-brand'
                 : (isToday ? ' ring-1 ring-brand/60' : '');
+            const subLine = isEatOut && detail
+                ? `${detail.mealCount}มื้อ · ${Math.round(detail.total)}฿`
+                : 'ทำเอง';
             html += `<button type="button" id="cal-day-${d}" onclick="toggleEatOutDay(${d})" class="py-1.5 px-1 rounded-md border ${cls}${ringCls} text-center transition">
                 <div class="text-xs tabular">${d}${isToday ? '<span class="text-[9px] font-normal ml-0.5">วันนี้</span>' : ''}</div>
-                <div class="text-[9px] leading-tight mt-0.5 tabular">${isEatOut ? `${dayPrice} ฿${hasCustom ? '*' : ''}` : 'ทำเอง'}</div>
+                <div class="text-[9px] leading-tight mt-0.5 tabular">${subLine}</div>
             </button>`;
         }
     }
     grid.innerHTML = html;
 
-    // Render Per-Day Custom Editor Panel
-    const editorEl = document.getElementById('cal-day-editor');
-    if (!editorEl) return;
-    if (activeEditCalDay && activeEditCalDay >= startDay && activeEditCalDay <= cal.daysInMonth && selectedSet.has(activeEditCalDay)) {
-        editorEl.classList.remove('hidden');
-        const key = String(activeEditCalDay);
-        const customVal = Number(customMap[key]);
-        const hasCustom = Number.isFinite(customVal) && customVal > 0;
-        const shownVal = hasCustom ? customVal : Math.round(eo.defaultDailyTotal);
-        document.getElementById('cal-editor-title').textContent =
-            `กำหนดราคากินตามร้านเฉพาะวันที่ ${activeEditCalDay} ${cal.monthShort} ${cal.thaiYear}`;
-        const inputEl = document.getElementById('in-cal-day-cost');
-        if (inputEl && document.activeElement !== inputEl) {
-            inputEl.value = shownVal;
-        }
-        const hintEl = document.getElementById('cal-editor-hint');
-        if (hintEl) {
-            hintEl.textContent = hasCustom
-                ? `กำลังใช้ราคาที่กำหนดเองสำหรับวันนี้ (ราคาเริ่มต้นปกติ ${Math.round(eo.defaultDailyTotal)} ฿/วัน)`
-                : `กำลังใช้ราคาเริ่มต้นปกติ (${Math.round(eo.defaultDailyTotal)} ฿/วัน) — กดปุ่มบวกด้านบนหรือพิมพ์ยอดใหม่ได้เลย`;
-        }
-    } else {
-        editorEl.classList.add('hidden');
+    // Render Independent Per-Day Meal Planner Panel (1–4 meals for activeDay ONLY)
+    const isActiveEatOut = selectedSet.has(activeDay);
+    const titleEditor = document.getElementById('cal-editor-title');
+    if (titleEditor) {
+        titleEditor.textContent = `แผนอาหารเฉพาะวันที่ ${activeDay} ${cal.monthShort} ${cal.thaiYear}${activeDay === cal.today ? ' (วันนี้)' : ''}`;
+    }
+
+    const btnEat = document.getElementById('day-mode-eatout');
+    const btnCook = document.getElementById('day-mode-cook');
+    if (btnEat) {
+        btnEat.className = isActiveEatOut
+            ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
+    }
+    if (btnCook) {
+        btnCook.className = !isActiveEatOut
+            ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
+    }
+
+    const cookNotice = document.getElementById('day-cook-notice');
+    const eatBody = document.getElementById('day-eatout-body');
+    const copyBtn = document.getElementById('day-copy-all-btn');
+    if (cookNotice) cookNotice.classList.toggle('hidden', isActiveEatOut);
+    if (eatBody) eatBody.classList.toggle('hidden', !isActiveEatOut);
+    if (copyBtn) copyBtn.classList.toggle('hidden', !isActiveEatOut);
+
+    if (!isActiveEatOut) return;
+
+    const detail = (eo.perDayDetails && eo.perDayDetails[String(activeDay)]) || {
+        mealCount: 3,
+        meals: createDefaultDayPlanObj().meals.slice(0, 3),
+        drink: 0,
+        total: 135
+    };
+
+    [1, 2, 3, 4].forEach(c => {
+        const b = document.getElementById('day-meal-count-' + c);
+        if (!b) return;
+        b.className = detail.mealCount === c
+            ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
+    });
+
+    const totalBadge = document.getElementById('cal-day-total-badge');
+    if (totalBadge) {
+        totalBadge.textContent = `รวมวันที่ ${activeDay}: ${Math.round(detail.total).toLocaleString('th-TH')} ฿`;
+    }
+
+    const drinkInput = document.getElementById('in-day-drink');
+    if (drinkInput && document.activeElement !== drinkInput) {
+        drinkInput.value = detail.drink > 0 ? detail.drink : '';
+    }
+
+    const mealsGrid = document.getElementById('day-meals-grid');
+    if (mealsGrid) {
+        mealsGrid.innerHTML = detail.meals.map((m, idx) => {
+            const p = clampNum(m.price, 0, 500, 45);
+            const hasEgg = p > 0 && Boolean(m.egg);
+            const sub = p + (hasEgg ? eggPrice : 0);
+            const qBtns = [40, 45, 50, 55, 60].map(q => {
+                const on = p === q;
+                const c = on
+                    ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
+                    : 'border-line bg-surface text-muted hover:text-ink';
+                return `<button type="button" onclick="setActiveDayMealPrice(${idx}, ${q})" class="px-2 py-0.5 rounded border ${c} text-[11px] transition">${q}฿</button>`;
+            }).join('');
+            return `
+                <div class="border border-line bg-surface rounded-md p-2.5 space-y-2">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-semibold text-ink">มื้อที่ ${idx + 1}</span>
+                        <span class="text-xs font-semibold text-brandHover tabular">${sub} ฿</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${qBtns}</div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <input id="in-day-meal-price-${idx}" type="number" min="0" max="500" step="5" value="${p}" oninput="onActiveDayMealPriceInput(${idx})"
+                            class="w-20 rounded border border-line bg-surface px-2 py-1 text-xs text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ราคา">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-ink cursor-pointer select-none">
+                            <input id="in-day-meal-egg-${idx}" type="checkbox" ${hasEgg ? 'checked' : ''} onchange="toggleActiveDayMealEgg(${idx}, this.checked)"
+                                class="rounded border-line text-brand focus:ring-brand">
+                            <span>+ไข่ (${eggPrice}฿)</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+        }).join('');
     }
 }
 

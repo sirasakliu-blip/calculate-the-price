@@ -467,65 +467,56 @@
                     <!-- Filled by JS -->
                 </div>
                 <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted pt-1">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-brandSoft border border-brandBorder inline-block"></span> กินตามร้าน (คลิกเพื่อแก้ราคาเฉพาะวันนั้น)</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-surface border border-line inline-block"></span> ทำกินเอง (คลิกเพื่อติ๊กเป็นกินร้าน)</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-brandSoft border border-brandBorder inline-block"></span> กินตามร้าน (คลิกวันที่เพื่อจัดมื้อ 1–4 ของวันนั้น)</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-surface border border-line inline-block"></span> ทำกินเอง (คลิกวันที่เพื่อเปลี่ยน)</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-canvas border border-line opacity-40 inline-block"></span> วันที่ผ่านมาแล้ว</span>
                 </div>
 
-                <!-- Per-Day Custom Price Editor (Appears when clicking any active day on calendar) -->
-                <div id="cal-day-editor" class="hidden border border-brandBorder bg-brandSoft/50 rounded-md p-3.5 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Per-Day Independent Meal Planner (1-4 meals, separate per day!) -->
+                <div id="cal-day-editor" class="border border-brandBorder bg-brandSoft/40 rounded-md p-3.5 sm:p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-brandBorder/50">
                         <div>
-                            <p id="cal-editor-title" class="text-xs font-semibold text-brandHover">กำหนดราคากินตามร้านเฉพาะวันที่ -</p>
-                            <p class="text-[11px] text-muted">กดบวกทีละมื้อตามร้านที่กินจริง หรือกรอกยอดรวมของวันนั้นได้เลย</p>
+                            <p id="cal-editor-title" class="text-xs sm:text-sm font-semibold text-brandHover">แผนอาหารเฉพาะวันที่ -</p>
+                            <p id="cal-editor-hint" class="text-[11px] text-muted mt-0.5">แยกเป็นรายวันอิสระ แก้วันนี้ไม่กระทบวันอื่น</p>
                         </div>
-                        <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
-                            <button type="button" onclick="resetActiveDayToDefault()" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">ใช้ราคาเริ่มต้น</button>
-                            <button type="button" onclick="switchActiveDayToCook()" class="px-2.5 py-1 rounded border border-amber-300 bg-surface text-amber-700 hover:bg-amber-50 transition">เปลี่ยนเป็นทำกินเอง</button>
-                            <button type="button" onclick="closeDayEditor()" class="px-2 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">ปิด</button>
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                            <button id="day-mode-eatout" type="button" onclick="setActiveDayMode('eatout')" class="px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">กินตามร้าน</button>
+                            <button id="day-mode-cook" type="button" onclick="setActiveDayMode('cook')" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">ทำกินเอง</button>
+                            <button id="day-copy-all-btn" type="button" onclick="copyActiveDayPlanToAllEatOut()" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink text-[11px] transition">คัดลอกมื้อวันนี้ไปทุกวันที่กินร้าน</button>
                         </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-                        <span class="text-[11px] text-muted mr-1">บวกทีละมื้อ:</span>
-                        <button type="button" onclick="addMealToActiveDay(40)" class="px-2.5 py-1 rounded border border-line bg-surface text-ink hover:border-brand transition">+ ธรรมดา 40฿</button>
-                        <button type="button" onclick="addMealToActiveDay(45)" class="px-2.5 py-1 rounded border border-line bg-surface text-ink hover:border-brand transition">+ ธรรมดา 45฿</button>
-                        <button type="button" onclick="addMealToActiveDay(50)" class="px-2.5 py-1 rounded border border-line bg-surface text-ink hover:border-brand transition">+ พิเศษ 50฿</button>
-                        <button type="button" onclick="addMealToActiveDay(55)" class="px-2.5 py-1 rounded border border-line bg-surface text-ink hover:border-brand transition">+ พิเศษ 55฿</button>
-                        <button type="button" onclick="addMealToActiveDay(10)" class="px-2.5 py-1 rounded border border-line bg-surface text-ink hover:border-brand transition">+ ไข่ 10฿</button>
-                        <button type="button" onclick="clearActiveDayCost()" class="px-2.5 py-1 rounded border border-line bg-canvas text-muted hover:text-ink transition">รีเซ็ตเป็น 0</button>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label for="in-cal-day-cost" class="text-xs font-medium text-ink">ยอดรวมวันนี้ (บาท):</label>
-                        <input id="in-cal-day-cost" type="number" min="0" max="5000" step="5" oninput="onActiveDayCostInput()"
-                            class="w-32 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink tabular focus:outline-none focus:border-brand transition" placeholder="เช่น 145">
-                        <span id="cal-editor-hint" class="text-[11px] text-muted"></span>
-                    </div>
-                </div>
-
-                <!-- Per-Meal Independent Pricing Controls (Each meal can be a different shop/price) -->
-                <div class="pt-3.5 mt-1 border-t border-line space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <span class="block text-xs font-semibold text-ink">กำหนดราคาข้าวแยกแต่ละมื้อ (แต่ละมื้อกินคนละร้าน / ราคาไม่เท่ากันได้)</span>
-                            <span class="text-[11px] text-muted">มื้อไหนทำกินเองหรือไม่กินร้าน ให้กด 0฿ ทำเอง · หากวันไหนราคาต่างจากนี้ คลิกแก้เฉพาะวันบนปฏิทินด้านบนได้</span>
-                        </div>
-                        <span id="eat-daily-default-badge" class="text-xs font-semibold text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-1 rounded-md tabular">รวม ~135 ฿/วัน</span>
                     </div>
 
-                    <div id="eat-meals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                        <!-- Rendered by JS: มื้อเช้า / มื้อกลางวัน / มื้อเย็น / มื้อที่ 4 -->
+                    <div id="day-cook-notice" class="hidden text-xs text-muted bg-surface border border-line rounded-md p-3">
+                        วันนี้ตั้งเป็น "ทำกินเอง" (ค่ากินตามร้าน 0 ฿) — กดปุ่ม "กินตามร้าน" ด้านบนหากต้องการจัดมื้อ 1–4 สำหรับวันนี้
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        <div>
-                            <label for="in-eat-egg-price" class="block text-[11px] text-muted mb-1">ราคาเพิ่มไข่ต่อฟอง (บาท)</label>
-                            <input id="in-eat-egg-price" type="number" min="0" max="100" step="5" oninput="onEatOutInputChange()"
-                                class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="10">
+                    <div id="day-eatout-body" class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                                <span class="text-xs font-semibold text-ink mr-1">จำนวนมื้อของวันนี้:</span>
+                                <button id="day-meal-count-1" type="button" onclick="setActiveDayMealCount(1)" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">1 มื้อ</button>
+                                <button id="day-meal-count-2" type="button" onclick="setActiveDayMealCount(2)" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">2 มื้อ</button>
+                                <button id="day-meal-count-3" type="button" onclick="setActiveDayMealCount(3)" class="px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">3 มื้อ</button>
+                                <button id="day-meal-count-4" type="button" onclick="setActiveDayMealCount(4)" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">4 มื้อ</button>
+                            </div>
+                            <span id="cal-day-total-badge" class="text-xs font-bold text-brandHover bg-surface border border-brandBorder px-2.5 py-1 rounded-md tabular">รวมวันนี้ 135 ฿</span>
                         </div>
-                        <div>
-                            <label for="in-eat-drink" class="block text-[11px] text-muted mb-1">ค่าน้ำดื่ม/เครื่องดื่มต่อวัน (บาท)</label>
-                            <input id="in-eat-drink" type="number" min="0" max="500" step="5" oninput="onEatOutInputChange()"
-                                class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="0 (เช่น น้ำฟรี)">
+
+                        <div id="day-meals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            <!-- Filled by JS: มื้อที่ 1 .. มื้อที่ N ของวันที่เลือก -->
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <div>
+                                <label for="in-day-drink" class="block text-[11px] text-muted mb-1">ค่าน้ำดื่ม/เครื่องดื่มเฉพาะวันนี้ (บาท)</label>
+                                <input id="in-day-drink" type="number" min="0" max="500" step="5" oninput="onActiveDayDrinkInput()"
+                                    class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="0 (เช่น น้ำฟรี)">
+                            </div>
+                            <div>
+                                <label for="in-eat-egg-price" class="block text-[11px] text-muted mb-1">ราคาเพิ่มไข่ต่อฟอง (บาท)</label>
+                                <input id="in-eat-egg-price" type="number" min="0" max="100" step="5" oninput="onEatOutInputChange()"
+                                    class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="10">
+                            </div>
                         </div>
                     </div>
                 </div>

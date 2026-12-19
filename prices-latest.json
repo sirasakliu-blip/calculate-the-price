@@ -478,10 +478,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 149,
-        "makro": 135,
-        "seven": 179,
-        "cj": 145
+        "lotus": 159,
+        "makro": 149,
+        "seven": 189,
+        "cj": 155
       }
     },
     {
@@ -494,10 +494,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 155,
-        "makro": 139,
+        "lotus": 165,
+        "makro": 155,
         "seven": null,
-        "cj": 149
+        "cj": 159
       }
     },
     {
@@ -991,10 +991,10 @@
       "baseAmount": 1,
       "kcal": 110,
       "prices": {
-        "lotus": 14,
-        "makro": 13.5,
-        "seven": 15,
-        "cj": 14
+        "lotus": 15,
+        "makro": 14,
+        "seven": 16,
+        "cj": 15
       },
       "variantFamily": "yogurt_dutchie",
       "variantTitle": "ดัชชี่ โยเกิร์ต",
@@ -1033,7 +1033,7 @@
       "kcal": 90,
       "prices": {
         "lotus": 20,
-        "makro": 19,
+        "makro": 18.5,
         "seven": 22,
         "cj": 20
       },
@@ -1073,10 +1073,10 @@
       "baseAmount": 1,
       "kcal": 120,
       "prices": {
-        "lotus": 13,
-        "makro": 11,
-        "seven": 12,
-        "cj": 12
+        "lotus": 14,
+        "makro": 12,
+        "seven": 15,
+        "cj": 13
       }
     },
     {
@@ -1353,7 +1353,7 @@
       "kcal": 0,
       "prices": {
         "lotus": 33,
-        "makro": 28,
+        "makro": 30,
         "seven": 36,
         "cj": 33
       },
@@ -1452,10 +1452,10 @@
       "baseAmount": 1,
       "kcal": 600,
       "prices": {
-        "lotus": 28,
-        "makro": 23.5,
-        "seven": 27,
-        "cj": 28
+        "lotus": 32,
+        "makro": 29,
+        "seven": 35,
+        "cj": 32
       },
       "variantFamily": "est_cola",
       "variantTitle": "เอส โคล่า",
@@ -1535,10 +1535,10 @@
       "baseAmount": 1,
       "kcal": 90,
       "prices": {
-        "lotus": 20,
-        "makro": 17,
-        "seven": 20,
-        "cj": 19
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 16,
+        "cj": 15
       },
       "variantFamily": "oishi_tea",
       "variantTitle": "โออิชิ กรีนที",
@@ -1596,7 +1596,7 @@
       "kcal": 200,
       "prices": {
         "lotus": 28,
-        "makro": 23.5,
+        "makro": 25,
         "seven": 30,
         "cj": 28
       },
@@ -1615,10 +1615,10 @@
       "baseAmount": 1,
       "kcal": 110,
       "prices": {
-        "lotus": 20,
-        "makro": 17,
+        "lotus": 18,
+        "makro": 16,
         "seven": 20,
-        "cj": 19
+        "cj": 18
       },
       "variantFamily": "ichitan_tea",
       "variantTitle": "อิชิตัน กรีนที",
@@ -1672,10 +1672,10 @@
       "baseAmount": 1,
       "kcal": 0,
       "prices": {
-        "lotus": 30,
-        "makro": 24,
+        "lotus": 28,
+        "makro": 25,
         "seven": 30,
-        "cj": 29
+        "cj": 28
       }
     },
     {
@@ -1706,8 +1706,8 @@
       "baseAmount": 1,
       "kcal": 120,
       "prices": {
-        "lotus": 20,
-        "makro": 17.5,
+        "lotus": 19,
+        "makro": 17,
         "seven": 20,
         "cj": 19
       }

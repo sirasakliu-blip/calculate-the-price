@@ -184,6 +184,10 @@ function switchTab(tabId) {
     if (tabId === 'prices') renderPriceTable();
 }
 
+function getPlanPeriodDays() {
+    return state.planPeriod === 'day' ? 1 : (state.planPeriod === 'month' ? 30 : 7);
+}
+
 function setPlanPeriod(period, shouldRender = true) {
     const validPeriod = ['day', 'week', 'month'].includes(period) ? period : 'week';
     state.planPeriod = validPeriod;
@@ -196,6 +200,7 @@ function setPlanPeriod(period, shouldRender = true) {
     });
     if (shouldRender) {
         saveState();
+        calculateAll();
         renderShoppingList();
     }
 }
@@ -637,13 +642,17 @@ function calculateAll() {
 
     // 3. Shopping Plan & Reality Check
     const activeStores = getActiveStoresParam();
-    const shopping = computeShoppingPlan(result, priceData, activeStores, state.selectedProteins, state.selectedExtras);
-    const allStoresShopping = state.storeMode === 'single' && shopping && !shopping.emptySelection
-        ? computeShoppingPlan(result, priceData, 'all', state.selectedProteins, state.selectedExtras)
+    const periodDays = getPlanPeriodDays();
+    const shopping = computeShoppingPlan(result, priceData, activeStores, state.selectedProteins, state.selectedExtras, periodDays);
+    const weeklyShopping = periodDays === 7
+        ? shopping
+        : computeShoppingPlan(result, priceData, activeStores, state.selectedProteins, state.selectedExtras, 7);
+    const allStoresWeekly = state.storeMode === 'single' && weeklyShopping && !weeklyShopping.emptySelection
+        ? computeShoppingPlan(result, priceData, 'all', state.selectedProteins, state.selectedExtras, 7)
         : null;
     renderStoreSelectorUI(
-        shopping && !shopping.emptySelection ? shopping.dailyCost * 7 : null,
-        allStoresShopping && !allStoresShopping.emptySelection ? allStoresShopping.dailyCost * 7 : null
+        weeklyShopping && !weeklyShopping.emptySelection ? weeklyShopping.periodCheckoutCost : null,
+        allStoresWeekly && !allStoresWeekly.emptySelection ? allStoresWeekly.periodCheckoutCost : null
     );
 
     if (!shopping) {
@@ -691,6 +700,8 @@ function calculateAll() {
         emptySelection: false,
         dailyBudget: result.dailyBudget,
         dailyCost: shopping.dailyCost,
+        periodCheckoutCost: shopping.periodCheckoutCost,
+        periodDays,
         plan: shopping.plan,
         proteinNote: shopping.proteinNote || ''
     };
@@ -790,7 +801,9 @@ function renderShoppingList() {
         return;
     }
 
-    const costTotal = lastCalc.dailyCost * mult;
+    const costTotal = typeof lastCalc.periodCheckoutCost === 'number'
+        ? lastCalc.periodCheckoutCost
+        : (lastCalc.dailyCost * mult);
     document.getElementById('plan-cost-val').textContent = formatMoney(costTotal);
 
     if (!lastCalc.hasBudget) {
@@ -819,32 +832,59 @@ function renderShoppingList() {
     const fmtQty = (q, unit) => {
         if (unit === 'ฟอง') return `${Math.ceil(q)} ${unit}`;
         if (unit === 'ขวด' || unit === 'ซอง' || unit === 'ถุง') return `${Math.max(1, Math.ceil(q))} ${unit}`;
-        if (unit === 'กระป๋อง') return `${q.toFixed(1)} ${unit}`;
+        if (unit === 'กระป๋อง') return `${Number.isInteger(q) ? q : q.toFixed(1)} ${unit}`;
         return `${q.toFixed(2)} ${unit}`;
     };
 
     tbody.innerHTML = lastCalc.plan.map(item => {
         const qty = item.dailyQty * mult;
         const weekQty = item.dailyQty * 7;
-        const rowCost = qty * item.costPerUnit;
+        const rowCost = typeof item.checkoutCost === 'number' ? item.checkoutCost : (qty * item.costPerUnit);
         const isFresh = item.storageType === 'fresh';
 
         const storageBadge = isFresh
             ? '<span class="ml-1.5 text-[10px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-1.5 py-0.5 rounded">ของสด · ซื้อรายสัปดาห์</span>'
             : '<span class="ml-1.5 text-[10px] font-medium text-muted bg-canvas border border-line px-1.5 py-0.5 rounded">ของแห้ง · ตุนได้</span>';
 
-        let qtyCellHtml = `<div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))}</div>`;
-        if (state.planPeriod === 'month') {
-            if (isFresh) {
-                qtyCellHtml = `
-                    <div class="font-semibold text-brandHover tabular whitespace-nowrap">รอบละ ${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
-                    <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">รวม 30 วัน: ${escapeHtml(fmtQty(qty, item.unit))}</div>
-                `;
+        let qtyCellHtml = '';
+        if (item.isPackaged) {
+            const packLabel = item.packUnitLabel || item.unit;
+            const buyMain = item.packSize > 1
+                ? `${item.packsToBuy} ${packLabel} (${item.boughtUnits} ${item.unit})`
+                : `${item.packsToBuy} ${packLabel}`;
+            const isSeasoning = item.macro === 'ปรุงรสตามสมควร' || item.macro === 'ไขมันประกอบอาหาร';
+            let subText = '';
+            if (isSeasoning) {
+                subText = 'ใช้ได้หลายสัปดาห์';
             } else {
-                qtyCellHtml = `
-                    <div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))} (ตุนได้)</div>
-                    <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">เฉลี่ย ~${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
-                `;
+                const leftover = item.boughtUnits - qty;
+                if (state.planPeriod === 'month' && isFresh && item.packsToBuy > 1) {
+                    const perWeekPacks = Math.max(1, Math.round(item.packsToBuy / 4));
+                    subText = `แบ่งซื้อ ~${perWeekPacks} ${packLabel}/รอบ (ใช้ ~${fmtQty(weekQty, item.unit)}/สัปดาห์)`;
+                } else if (leftover > 0.05) {
+                    subText = `ใช้รอบนี้ ~${fmtQty(qty, item.unit)} · เหลือเก็บ ~${fmtQty(leftover, item.unit)}`;
+                } else {
+                    subText = `ใช้พอดีรอบนี้ (~${fmtQty(qty, item.unit)})`;
+                }
+            }
+            qtyCellHtml = `
+                <div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(buyMain)}</div>
+                <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">${escapeHtml(subText)}</div>
+            `;
+        } else {
+            qtyCellHtml = `<div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))}</div>`;
+            if (state.planPeriod === 'month') {
+                if (isFresh) {
+                    qtyCellHtml = `
+                        <div class="font-semibold text-brandHover tabular whitespace-nowrap">รอบละ ${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
+                        <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">รวม 30 วัน: ${escapeHtml(fmtQty(qty, item.unit))}</div>
+                    `;
+                } else {
+                    qtyCellHtml = `
+                        <div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))} (ตุนได้)</div>
+                        <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">เฉลี่ย ~${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
+                    `;
+                }
             }
         }
 

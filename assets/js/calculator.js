@@ -42,12 +42,28 @@ function getCheapestStore(item) {
     return { key, name: STORE_LABELS[key] || key, price };
 }
 
-function getGroupOptions(priceData, groupId) {
+function getEffectiveStorePrice(item, selectedStore = 'all') {
+    if (!item || !item.prices) return null;
+    if (!selectedStore || selectedStore === 'all') {
+        return getCheapestStore(item);
+    }
+    const price = item.prices[selectedStore];
+    if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
+        return { key: selectedStore, name: STORE_LABELS[selectedStore] || selectedStore, price };
+    }
+    return null;
+}
+
+function isPackItem(item) {
+    return Boolean(item && item.packType === 'pack');
+}
+
+function getGroupOptions(priceData, groupId, selectedStore = 'all') {
     if (!priceData || !Array.isArray(priceData.items)) return [];
     return priceData.items
         .filter(i => i.group === groupId)
         .map(item => {
-            const best = getCheapestStore(item);
+            const best = getEffectiveStorePrice(item, selectedStore);
             if (!best) return null;
             const baseAmount = Number(item.baseAmount) > 0 ? Number(item.baseAmount) : 1;
             return {
@@ -61,12 +77,167 @@ function getGroupOptions(priceData, groupId) {
 }
 
 /**
- * คำนวณงบประมาณ + พลังงาน (Mifflin-St Jeor) + สารอาหารหลักต่อวัน
+ * ประเมินช่วงวัยและโอกาสการเพิ่มความสูงแยกตามเพศและอายุ (อิงหลักการปิดของ Growth Plate)
+ */
+function getAgeStageAndHeightGuide(gender, age) {
+    if (gender === 'female') {
+        if (age <= 14) {
+            return {
+                stageLabel: 'วัยรุ่นตอนต้น (หญิง)',
+                canGrowTaller: true,
+                statusBadge: 'ยังสูงเพิ่มได้',
+                summary: 'ช่วงอายุ 12–14 ปีในเพศหญิง แผ่นกระดูกการเจริญเติบโตมักยังไม่ปิดสนิท ยังเป็นช่วงโอกาสสำคัญในการเพิ่มความสูงให้เต็มศักยภาพ',
+                tips: [
+                    'นอนหลับสนิทวันละ 8–10 ชม. (แนะนำเข้านอนก่อน 22:00 น. และงดหน้าจอก่อนนอน เพื่อให้ร่างกายหลั่งโกรทฮอร์โมนได้เต็มที่)',
+                    'เน้นโปรตีนคุณภาพดี (ไข่ไก่ อกไก่ ปลา) ควบคู่แคลเซียมและนมจืดวันละ 2 แก้ว และไม่ควรอดอาหารลดน้ำหนักหนักเกินไปในช่วงวัยกำลังโต',
+                    'ออกกำลังกายที่มีแรงกระแทกเบาๆ ต่อกระดูก เช่น กระโดดเชือก วิ่ง แบดมินตัน หรือว่ายน้ำ วันละ 45–60 นาที'
+                ]
+            };
+        }
+        if (age <= 17) {
+            return {
+                stageLabel: 'วัยรุ่นตอนปลาย (หญิง)',
+                canGrowTaller: true,
+                statusBadge: 'ช่วงท้ายของการสูงเพิ่ม',
+                summary: 'ช่วงอายุ 15–17 ปีในเพศหญิง แผ่นกระดูกเริ่มชะลอและใกล้ปิดแล้ว (ผู้หญิงมักหยุดสูงเร็วกว่าผู้ชายราว 2 ปี) แต่อาจยังขยับเพิ่มได้เล็กน้อยในบางคน',
+                tips: [
+                    'เก็บโอกาสช่วงท้ายด้วยการนอนหลับให้เพียงพอ 8–9 ชม./คืน เพื่อให้ฮอร์โมนฟื้นฟูและซ่อมแซมร่างกายทำงานเต็มที่',
+                    'รับโปรตีน แคลเซียม และวิตามินดี (จากแดดอ่อนตอนเช้า 10–15 นาที) ให้เพียงพอเพื่อสะสมความหนาแน่นของมวลกระดูก',
+                    'ออกกำลังกายยืดเหยียดและฝึกกล้ามเนื้อหลัง/แกนกลาง ช่วยให้บุคลิกตัวตรงสง่าและดูสูงขึ้นได้จริง'
+                ]
+            };
+        }
+        if (age <= 29) {
+            return {
+                stageLabel: 'วัยผู้ใหญ่ตอนต้น (หญิง)',
+                canGrowTaller: false,
+                statusBadge: 'แผ่นกระดูกปิดแล้ว',
+                summary: 'อายุ 18–29 ปี แผ่นกระดูกในเพศหญิงปิดสนิทแล้วจึงไม่สามารถเพิ่มความยาวกระดูกได้ แต่เป็นช่วงทองของการสะสมมวลกระดูกสูงสุด (Peak Bone Mass)',
+                tips: [
+                    'ฝึกกล้ามเนื้อหลัง แกนกลาง และยืดเหยียดไหล่เพื่อแก้หลังค่อม/คอยื่น ช่วยให้บุคลิกภาพดูสูงและสง่าขึ้น 1–2 ซม.',
+                    'รับโปรตีนและแคลเซียมให้เพียงพอคู่กับการฝึกแรงต้าน (เวทเทรนนิ่ง/บอดี้เวท) เพื่อสะสมมวลกระดูกให้แข็งแรงในระยะยาว'
+                ]
+            };
+        }
+        if (age <= 49) {
+            return {
+                stageLabel: 'วัยทำงาน (หญิง)',
+                canGrowTaller: false,
+                statusBadge: 'เน้นรักษามวลกระดูก',
+                summary: 'อายุ 30–49 ปี ความสูงคงที่แล้ว ควรโฟกัสที่การรักษามวลกล้ามเนื้อและชะลอการลดลงของมวลกระดูกตามวัย',
+                tips: [
+                    'กินโปรตีนให้ถึงเป้าหมายทุกวันควบคู่การฝึกแรงต้าน 2–3 วัน/สัปดาห์ เพื่อคงระบบเผาผลาญและป้องกันกล้ามเนื้อฝ่อ',
+                    'ดูแลท่าทางการนั่งทำงานและยืดเหยียดหลังสม่ำเสมอ เพื่อป้องกันอาการปวดหลังและการยุบตัวของแนวกระดูกสันหลัง'
+                ]
+            };
+        }
+        return {
+            stageLabel: 'วัยผู้ใหญ่ตอนปลาย / สูงวัย (หญิง)',
+            canGrowTaller: false,
+            statusBadge: 'ป้องกันกระดูกพรุน',
+            summary: 'อายุ 50 ปีขึ้นไป ฮอร์โมนเอสโตรเจนลดลงทำให้มวลกระดูกบางลงได้เร็ว ควรดูแลกระดูกสันหลังเพื่อคงส่วนสูงไม่ให้ลดลงตามวัย',
+            tips: [
+                'เน้นแคลเซียม วิตามินดี (รับแดดอ่อนตอนเช้า) และโปรตีนย่อยง่าย เช่น ไข่ ปลา อกไก่ เต้าหู้ ให้เพียงพอทุกวัน',
+                'ออกกำลังกายแบบลงน้ำหนักเบาๆ เช่น เดินเร็ว ฝึกแรงต้านเบาๆ และฝึกการทรงตัว เพื่อรักษาความแข็งแรงของกระดูกและข้อ'
+            ]
+        };
+    }
+
+    // Male
+    if (age <= 16) {
+        return {
+            stageLabel: 'วัยรุ่น (ชาย)',
+            canGrowTaller: true,
+            statusBadge: 'ช่วงทอง — ยังสูงได้อีกมาก',
+            summary: 'ช่วงอายุ 12–16 ปีในเพศชาย เป็นช่วงที่แผ่นกระดูกยังเปิดกว้างและสูงขึ้นเร็วที่สุด สามารถเพิ่มความสูงได้อีกมากหากดูแลถูกวิธี',
+            tips: [
+                'นอนหลับสนิทวันละ 8–10 ชม. (แนะนำเข้านอนก่อน 22:00 น. งดเล่นมือถือก่อนนอน) เพื่อให้ต่อมใต้สมองหลั่งโกรทฮอร์โมนเต็มที่',
+                'กินโปรตีนและพลังงานให้เพียงพอ ไม่ควรอดอาหารหนักๆ พร้อมเสริมนมจืด/แคลเซียมวันละ 2 แก้วเพื่อสร้างเนื้อกระดูกใหม่',
+                'ออกกำลังกายที่ช่วยกระตุ้นกระดูกและข้อต่อ เช่น บาสเกตบอล กระโดดเชือก วิ่ง หรือว่ายน้ำ วันละ 45–60 นาที'
+            ]
+        };
+    }
+    if (age <= 19) {
+        return {
+            stageLabel: 'วัยรุ่นตอนปลาย (ชาย)',
+            canGrowTaller: true,
+            statusBadge: 'ยังมีโอกาสสูงเพิ่มช่วงท้าย',
+            summary: 'ช่วงอายุ 17–19 ปีในเพศชาย แผ่นกระดูกมักปิดช้ากว่าเพศหญิง (โดยเฉลี่ยปิดช่วง 17–19 ปี และบางคนขยับได้เล็กน้อยถึงต้น 20 ปี)',
+            tips: [
+                'เก็บโอกาสช่วงท้ายด้วยการนอนหลับให้พอ 8–9 ชม./คืน และหลีกเลี่ยงการนอนดึกสะสม',
+                'กินโปรตีนให้ถึงเป้าหมายคู่กับแคลเซียมและวิตามินดี (แดดอ่อนตอนเช้า) เพื่อช่วยทั้งความสูงและสร้างมวลกล้ามเนื้อ',
+                'ออกกำลังกายแบบกระโดด/วิ่ง สลับกับการยืดเหยียดและฝึกกล้ามเนื้อหลังเพื่อให้โครงสร้างร่างกายตั้งตรงเต็มส่วนสูง'
+            ]
+        };
+    }
+    if (age <= 29) {
+        return {
+            stageLabel: 'วัยผู้ใหญ่ตอนต้น (ชาย)',
+            canGrowTaller: false,
+            statusBadge: 'แผ่นกระดูกปิดแล้ว',
+            summary: 'อายุ 20–29 ปี แผ่นกระดูกในเพศชายส่วนใหญ่ปิดสนิทแล้ว ความสูงตามกระดูกคงที่ แต่เป็นช่วงที่สร้างมวลกล้ามเนื้อและความแข็งแรงของกระดูกได้ดีที่สุด',
+            tips: [
+                'ฝึกกล้ามเนื้อหลัง ไหล่ และแกนกลางลำตัวเพื่อแก้หลังค่อม/ไหล่ห่อ ช่วยให้บุคลิกดูสูงและผึ่งผายขึ้นทันที',
+                'สะสมมวลกระดูกสูงสุดด้วยการฝึกเวทเทรนนิ่งและกินโปรตีนให้เพียงพออย่างสม่ำเสมอ'
+            ]
+        };
+    }
+    if (age <= 49) {
+        return {
+            stageLabel: 'วัยทำงาน (ชาย)',
+            canGrowTaller: false,
+            statusBadge: 'เน้นรักษามวลกล้ามเนื้อ',
+            summary: 'อายุ 30–49 ปี ความสูงคงที่แล้ว จุดสำคัญคือการรักษามวลกล้ามเนื้อ ระบบเผาผลาญ และความแข็งแรงของแนวกระดูกสันหลัง',
+            tips: [
+                'รักษามวลกล้ามเนื้อด้วยการฝึกเวทเทรนนิ่ง 2–4 วัน/สัปดาห์ และกินโปรตีนให้ครบตามน้ำหนักตัว',
+                'ยืดเหยียดกล้ามเนื้อหลังและสะโพกเป็นประจำ ลดอาการปวดหลังจากการนั่งทำงานนานๆ'
+            ]
+        };
+    }
+    return {
+        stageLabel: 'วัยผู้ใหญ่ตอนปลาย / สูงวัย (ชาย)',
+        canGrowTaller: false,
+        statusBadge: 'ดูแลมวลกระดูกและข้อ',
+        summary: 'อายุ 50 ปีขึ้นไป ควรดูแลความหนาแน่นของมวลกระดูกและกล้ามเนื้อแกนกลาง เพื่อชะลอการยุบตัวของกระดูกสันหลังและคงส่วนสูงไว้ให้ดีที่สุด',
+        tips: [
+            'รับโปรตีนคุณภาพดี แคลเซียม และวิตามินดีให้ครบทุกวัน เพื่อชะลอการสูญเสียมวลกล้ามเนื้อและมวลกระดูก',
+            'ออกกำลังกายแบบแรงต้านเบาๆ และเดินออกกำลังกายสม่ำเสมอเพื่อรักษาความแข็งแรงของข้อต่อและการทรงตัว'
+        ]
+    };
+}
+
+/**
+ * คำนวณงบประมาณ + พลังงาน (Mifflin-St Jeor) + เป้าน้ำหนัก + ไกด์ปฏิบัติจริง
  */
 function computeBudgetAndNutrition(state) {
-    const monthlyBudget = Math.max(0, state.income - state.fixed - state.savings);
+    const hasBudget = state.income !== null;
+    const income = hasBudget ? state.income : 0;
+    const fixed = state.fixed !== null ? state.fixed : 0;
+    const savings = state.savings !== null ? state.savings : 0;
+
+    const monthlyBudget = Math.max(0, income - fixed - savings);
     const dailyBudget = monthlyBudget / 30;
     const weeklyBudget = dailyBudget * 7;
+
+    const hasNutrition = Boolean(
+        state.gender &&
+        state.age !== null &&
+        state.weight !== null &&
+        state.height !== null &&
+        state.activity !== null &&
+        state.goal &&
+        state.meals !== null
+    );
+
+    if (!hasNutrition) {
+        return {
+            hasBudget,
+            hasNutrition: false,
+            monthlyBudget,
+            weeklyBudget,
+            dailyBudget
+        };
+    }
 
     const bmr = state.gender === 'male'
         ? (10 * state.weight) + (6.25 * state.height) - (5 * state.age) + 5
@@ -74,15 +245,19 @@ function computeBudgetAndNutrition(state) {
     const tdee = bmr * state.activity;
 
     const safeFloor = state.gender === 'male' ? 1500 : 1200;
+    const pace = ['slow', 'standard', 'fast'].includes(state.pace) ? state.pace : 'standard';
+
     let targetKcal = tdee;
     let safeFloorTriggered = false;
     let proteinRatio = 1.3;
 
     if (state.goal === 'cut') {
-        targetKcal = tdee - 400;
+        const deficitMap = { slow: 300, standard: 450, fast: 550 };
+        targetKcal = tdee - deficitMap[pace];
         proteinRatio = 1.7;
     } else if (state.goal === 'bulk') {
-        targetKcal = tdee + 350;
+        const surplusMap = { slow: 250, standard: 350, fast: 500 };
+        targetKcal = tdee + surplusMap[pace];
         proteinRatio = 1.7;
     }
 
@@ -102,7 +277,85 @@ function computeBudgetAndNutrition(state) {
     const fPct = Math.round(((fatG * 9) / totalMacroKcal) * 100);
     const cPct = Math.max(0, 100 - pPct - fPct);
 
+    // BMI & Target Weight ETA
+    const heightM = state.height / 100;
+    const currentBmi = state.weight / (heightM * heightM);
+    const targetWeight = state.targetWeight !== null ? state.targetWeight : null;
+    const targetBmi = targetWeight !== null ? targetWeight / (heightM * heightM) : null;
+
+    let targetWarning = '';
+    let validTarget = false;
+    let weightDelta = 0;
+    let estimatedWeeks = null;
+    let weeklyRateKg = 0;
+
+    if (state.goal === 'cut' && targetWeight !== null) {
+        if (targetWeight >= state.weight) {
+            targetWarning = `เป้าหมายลดน้ำหนักควรน้อยกว่าน้ำหนักปัจจุบัน (${state.weight} กก.)`;
+        } else {
+            validTarget = true;
+            weightDelta = state.weight - targetWeight;
+            const actualDailyDeficit = Math.max(150, tdee - targetKcal);
+            weeklyRateKg = (actualDailyDeficit * 7) / 7700;
+            estimatedWeeks = Math.max(1, Math.ceil(weightDelta / weeklyRateKg));
+            if (targetBmi < 18.5) {
+                targetWarning = `หมายเหตุ: น้ำหนักเป้าหมาย ${targetWeight} กก. จะทำให้ค่า BMI อยู่ที่ ${targetBmi.toFixed(1)} ซึ่งต่ำกว่าเกณฑ์ปกติ (18.5) แนะนำตั้งเป้าหมายไม่ต่ำกว่า ${Math.ceil(18.5 * heightM * heightM)} กก.`;
+            }
+        }
+    } else if (state.goal === 'bulk' && targetWeight !== null) {
+        if (targetWeight <= state.weight) {
+            targetWarning = `เป้าหมายเพิ่มน้ำหนักควรมากกว่าน้ำหนักปัจจุบัน (${state.weight} กก.)`;
+        } else {
+            validTarget = true;
+            weightDelta = targetWeight - state.weight;
+            const actualDailySurplus = Math.max(150, targetKcal - tdee);
+            weeklyRateKg = (actualDailySurplus * 7) / 7700;
+            estimatedWeeks = Math.max(1, Math.ceil(weightDelta / weeklyRateKg));
+            if (targetBmi >= 25) {
+                targetWarning = `หมายเหตุ: น้ำหนักเป้าหมาย ${targetWeight} กก. จะทำให้ค่า BMI อยู่ที่ ${targetBmi.toFixed(1)} ควรควบคู่กับการฝึกเวทเทรนนิ่งเพื่อเน้นเพิ่มมวลกล้ามเนื้อ`;
+            }
+        }
+    }
+
+    // Build practical tailored action guide
+    const kcalPerMeal = Math.round(targetKcal / state.meals);
+    const proteinPerMeal = Math.round(proteinG / state.meals);
+    const waterLiters = Math.max(1.5, Math.min(4.5, (state.weight * 35) / 1000)).toFixed(1);
+
+    const guideSteps = [];
+    guideSteps.push(
+        `จัดมื้ออาหาร ${state.meals} มื้อ/วัน: เฉลี่ยมื้อละประมาณ ${kcalPerMeal.toLocaleString('th-TH')} kcal และโปรตีนมื้อละ ~${proteinPerMeal} กรัม (ดูปริมาณวัตถุดิบที่ต้องซื้อจริงได้ในแท็บแผนอาหาร)`
+    );
+
+    if (state.goal === 'cut') {
+        guideSteps.push(
+            `วิธีลดน้ำหนักให้ไม่โยโย่: คุมแคลอรีให้ใกล้เคียง ${Math.round(targetKcal).toLocaleString('th-TH')} kcal/วัน กินโปรตีนให้ครบ ${proteinG} กรัมเพื่อรักษากล้ามเนื้อ และเพิ่มผัก (กะหล่ำปลี/ผักกาดขาว) เพื่อช่วยให้อิ่มนานขึ้น`
+        );
+        guideSteps.push(
+            `ทางเลือกเวลาอยากของหวานหรือน้ำหวาน: เลือกเครื่องดื่มสูตร 0 แคล (เช่น โค้ก ซีโร่, เป๊ปซี่ไม่มีน้ำตาล, โออิชิ/ชิซึโอกะ ไม่มีน้ำตาล) หรือโยเกิร์ต/เฉาก๊วยในงบส่วนต่างแทนขนมน้ำตาลสูง`
+        );
+    } else if (state.goal === 'bulk') {
+        guideSteps.push(
+            `วิธีเพิ่มน้ำหนักแบบได้กล้ามเนื้อ (Lean Bulk): กินให้ถึง ${Math.round(targetKcal).toLocaleString('th-TH')} kcal/วันอย่างสม่ำเสมอ เพิ่มข้าวและโปรตีนจากอกไก่ ไข่ไก่ หรือเสริมนมถั่วเหลืองแลคตาซอยระหว่างมื้อหากกินข้าวทีเดียวไม่หมด`
+        );
+        guideSteps.push(
+            `การออกกำลังกายควบคู่: แนะนำฝึกเวทเทรนนิ่งหรือบอดี้เวท 3–4 วัน/สัปดาห์ (ครั้งละ 30–45 นาที) เพื่อกระตุ้นให้ร่างกายนำพลังงานส่วนเกินไปสร้างกล้ามเนื้อแทนการสะสมไขมัน`
+        );
+    } else {
+        guideSteps.push(
+            `วิธีรักษาน้ำหนักให้คงที่: คุมพลังงานให้อยู่ใกล้เคียง ${Math.round(targetKcal).toLocaleString('th-TH')} kcal/วัน รักษาโปรตีนไม่ต่ำกว่า ${proteinG} กรัม/วัน และสลับเมนูอาหารในแต่ละสัปดาห์เพื่อไม่ให้เบื่อ`
+        );
+    }
+
+    guideSteps.push(
+        `ดื่มน้ำและติดตามผล: ดื่มน้ำเปล่าให้ได้ประมาณ ${waterLiters} ลิตร/วัน นอนหลับ 7–8 ชม. และชั่งน้ำหนักตอนเช้าหลังตื่นสัปดาห์ละ 1–2 ครั้ง หากผ่านไป 2 สัปดาห์น้ำหนักยังไม่ขยับตามเป้าให้ปรับแคลอรีเพิ่ม/ลดครั้งละ 150–200 kcal`
+    );
+
+    const ageStage = getAgeStageAndHeightGuide(state.gender, state.age);
+
     return {
+        hasBudget,
+        hasNutrition: true,
         monthlyBudget,
         weeklyBudget,
         dailyBudget,
@@ -116,14 +369,24 @@ function computeBudgetAndNutrition(state) {
         fatG,
         pPct,
         cPct,
-        fPct
+        fPct,
+        currentBmi,
+        targetWeight,
+        targetBmi,
+        targetWarning,
+        validTarget,
+        weightDelta,
+        weeklyRateKg,
+        estimatedWeeks,
+        guideSteps,
+        ageStage
     };
 }
 
 /**
  * แปลงเป้าหมายสารอาหารเป็นรายการวัตถุดิบหลักและต้นทุนจริงจากแบรนด์ที่ถูกที่สุด
  */
-function computeShoppingPlan(nutrition, priceData) {
+function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
     const eggsPerDay = 3;
     const cannedPerDay = 0.5;
     const cabbageKgPerDay = 0.2;
@@ -133,11 +396,11 @@ function computeShoppingPlan(nutrition, priceData) {
     const remainingProtein = Math.max(0, nutrition.proteinG - baseProtein);
     const chickenKgPerDay = remainingProtein / 230;
 
-    const chickenOpts = getGroupOptions(priceData, 'chicken_breast');
-    const eggOpts = getGroupOptions(priceData, 'eggs');
-    const riceOpts = getGroupOptions(priceData, 'rice');
-    const cannedOpts = getGroupOptions(priceData, 'canned_fish');
-    const cabbageOpts = getGroupOptions(priceData, 'cabbage');
+    const chickenOpts = getGroupOptions(priceData, 'chicken_breast', selectedStore);
+    const eggOpts = getGroupOptions(priceData, 'eggs', selectedStore);
+    const riceOpts = getGroupOptions(priceData, 'rice', selectedStore);
+    const cannedOpts = getGroupOptions(priceData, 'canned_fish', selectedStore);
+    const cabbageOpts = getGroupOptions(priceData, 'cabbage', selectedStore);
 
     const chickenPick = chickenOpts[0] || null;
     const eggPick = eggOpts[0] || null;

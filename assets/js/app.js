@@ -1,20 +1,24 @@
 'use strict';
 
 const PRICES_JSON_URL = './prices-latest.json';
-const STORAGE_KEY = 'kinrod_minimal_state_v2';
+const STORAGE_KEY = 'kinrod_minimal_state_v3';
 
 const DEFAULT_STATE = {
-    income: 15000,
-    fixed: 5000,
-    savings: 3000,
-    gender: 'male',
-    age: 24,
-    weight: 60,
-    height: 170,
-    activity: 1.375,
-    goal: 'cut',
-    meals: 3,
+    income: null,
+    fixed: null,
+    savings: null,
+    gender: '',
+    age: null,
+    weight: null,
+    height: null,
+    activity: null,
+    goal: '',
+    meals: null,
+    targetWeight: null,
+    pace: 'standard',
     planPeriod: 'week',
+    selectedStore: 'all',
+    packFilter: 'all',
     dessertPicks: {},
     treatCategory: 'all',
     priceCategory: 'all'
@@ -25,11 +29,21 @@ let lastCalc = {};
 let priceData = null;
 let priceLoadState = 'loading'; // 'loading' | 'ready' | 'error'
 
+function parseOptionalNum(raw, min, max) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return null;
+    return Math.min(max, Math.max(min, n));
+}
+
 function sanitizeState(raw) {
     const merged = { ...DEFAULT_STATE, ...(raw && typeof raw === 'object' ? raw : {}) };
     const validActivities = [1.2, 1.375, 1.55, 1.725];
     const validGoals = ['cut', 'maintain', 'bulk'];
+    const validPaces = ['slow', 'standard', 'fast'];
     const validPeriods = ['day', 'week', 'month'];
+    const validStores = ['all', 'lotus', 'makro', 'seven', 'cj'];
+    const validPackFilters = ['all', 'single', 'pack'];
     const validCategories = ['all', 'essential', 'dessert', 'drink', 'noodle'];
     const validTreatCategories = ['all', 'dessert', 'drink', 'noodle'];
 
@@ -43,18 +57,25 @@ function sanitizeState(raw) {
         });
     }
 
+    const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
+    const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
+
     return {
-        income: clampNum(merged.income, 0, 10000000, DEFAULT_STATE.income),
-        fixed: clampNum(merged.fixed, 0, 10000000, DEFAULT_STATE.fixed),
-        savings: clampNum(merged.savings, 0, 10000000, DEFAULT_STATE.savings),
-        gender: merged.gender === 'female' ? 'female' : 'male',
-        age: clampNum(merged.age, 12, 100, DEFAULT_STATE.age),
-        weight: clampNum(merged.weight, 25, 250, DEFAULT_STATE.weight),
-        height: clampNum(merged.height, 100, 230, DEFAULT_STATE.height),
-        activity: validActivities.includes(Number(merged.activity)) ? Number(merged.activity) : DEFAULT_STATE.activity,
-        goal: validGoals.includes(merged.goal) ? merged.goal : DEFAULT_STATE.goal,
-        meals: Number(merged.meals) === 2 ? 2 : 3,
+        income: parseOptionalNum(merged.income, 0, 10000000),
+        fixed: parseOptionalNum(merged.fixed, 0, 10000000),
+        savings: parseOptionalNum(merged.savings, 0, 10000000),
+        gender: merged.gender === 'male' || merged.gender === 'female' ? merged.gender : '',
+        age: parseOptionalNum(merged.age, 12, 100),
+        weight: parseOptionalNum(merged.weight, 25, 250),
+        height: parseOptionalNum(merged.height, 100, 230),
+        activity: validActivities.includes(actNum) ? actNum : null,
+        goal: validGoals.includes(merged.goal) ? merged.goal : '',
+        meals: mealsNum === 2 || mealsNum === 3 ? mealsNum : null,
+        targetWeight: parseOptionalNum(merged.targetWeight, 25, 250),
+        pace: validPaces.includes(merged.pace) ? merged.pace : 'standard',
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
+        selectedStore: validStores.includes(merged.selectedStore) ? merged.selectedStore : DEFAULT_STATE.selectedStore,
+        packFilter: validPackFilters.includes(merged.packFilter) ? merged.packFilter : DEFAULT_STATE.packFilter,
         dessertPicks: cleanPicks,
         treatCategory: validTreatCategories.includes(merged.treatCategory) ? merged.treatCategory : DEFAULT_STATE.treatCategory,
         priceCategory: validCategories.includes(merged.priceCategory) ? merged.priceCategory : DEFAULT_STATE.priceCategory
@@ -80,18 +101,38 @@ function saveState() {
     }
 }
 
+function updateTargetWeightVisibility() {
+    const wrap = document.getElementById('target-weight-wrap');
+    const targetInput = document.getElementById('in-target-weight');
+    if (!wrap || !targetInput) return;
+
+    const show = state.goal === 'cut' || state.goal === 'bulk';
+    wrap.classList.toggle('hidden', !show);
+
+    if (state.goal === 'cut') {
+        targetInput.placeholder = state.weight ? `เช่น ${Math.max(35, Math.round(state.weight - 5))}` : 'ใส่น้ำหนักที่อยากลดไปถึง';
+    } else if (state.goal === 'bulk') {
+        targetInput.placeholder = state.weight ? `เช่น ${Math.round(state.weight + 5)}` : 'ใส่น้ำหนักที่อยากเพิ่มไปถึง';
+    }
+}
+
 function syncInputs() {
-    document.getElementById('in-income').value = state.income;
-    document.getElementById('in-fixed').value = state.fixed;
-    document.getElementById('in-savings').value = state.savings;
+    document.getElementById('in-income').value = state.income !== null ? state.income : '';
+    document.getElementById('in-fixed').value = state.fixed !== null ? state.fixed : '';
+    document.getElementById('in-savings').value = state.savings !== null ? state.savings : '';
     document.getElementById('in-gender').value = state.gender;
-    document.getElementById('in-age').value = state.age;
-    document.getElementById('in-weight').value = state.weight;
-    document.getElementById('in-height').value = state.height;
-    document.getElementById('in-activity').value = state.activity;
+    document.getElementById('in-age').value = state.age !== null ? state.age : '';
+    document.getElementById('in-weight').value = state.weight !== null ? state.weight : '';
+    document.getElementById('in-height').value = state.height !== null ? state.height : '';
+    document.getElementById('in-activity').value = state.activity !== null ? String(state.activity) : '';
     document.getElementById('in-goal').value = state.goal;
-    document.getElementById('in-meals').value = state.meals;
+    document.getElementById('in-meals').value = state.meals !== null ? String(state.meals) : '';
+    document.getElementById('in-target-weight').value = state.targetWeight !== null ? state.targetWeight : '';
+    document.getElementById('in-pace').value = state.pace;
+    updateTargetWeightVisibility();
     setPlanPeriod(state.planPeriod, false);
+    setSelectedStore(state.selectedStore, false);
+    setPackFilter(state.packFilter, false);
     setTreatCategory(state.treatCategory, false);
     setPriceCategory(state.priceCategory, false);
 }
@@ -121,6 +162,53 @@ function setPlanPeriod(period, shouldRender = true) {
     if (shouldRender) {
         saveState();
         renderShoppingList();
+    }
+}
+
+function setSelectedStore(storeKey, shouldRender = true) {
+    const validStore = ['all', 'lotus', 'makro', 'seven', 'cj'].includes(storeKey) ? storeKey : 'all';
+    state.selectedStore = validStore;
+    ['all', 'lotus', 'makro', 'seven', 'cj'].forEach(s => {
+        const btn = document.getElementById('store-' + s);
+        if (!btn) return;
+        btn.className = s === validStore
+            ? 'px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition'
+            : 'px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition';
+    });
+
+    const hintEl = document.getElementById('store-mode-hint');
+    if (hintEl) {
+        hintEl.textContent = validStore === 'all'
+            ? 'เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง'
+            : `คำนวณและแสดงเฉพาะสินค้าที่มีขายใน ${STORE_LABELS[validStore]}`;
+    }
+
+    if (shouldRender) {
+        saveState();
+        calculateAll();
+        renderPriceTable();
+        if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+            renderShoppingList();
+        }
+    }
+}
+
+function setPackFilter(mode, shouldRender = true) {
+    const validMode = ['all', 'single', 'pack'].includes(mode) ? mode : 'all';
+    state.packFilter = validMode;
+    ['treat-pack-', 'price-pack-'].forEach(prefix => {
+        ['all', 'single', 'pack'].forEach(m => {
+            const btn = document.getElementById(prefix + m);
+            if (!btn) return;
+            btn.className = m === validMode
+                ? 'px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition'
+                : 'px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition';
+        });
+    });
+    if (shouldRender) {
+        saveState();
+        renderShoppingList();
+        renderPriceTable();
     }
 }
 
@@ -157,19 +245,26 @@ function setPriceCategory(cat, shouldRender = true) {
 }
 
 function onInputChange() {
-    state.income = clampNum(document.getElementById('in-income').value, 0, 10000000, 0);
-    state.fixed = clampNum(document.getElementById('in-fixed').value, 0, 10000000, 0);
-    state.savings = clampNum(document.getElementById('in-savings').value, 0, 10000000, 0);
-    state.gender = document.getElementById('in-gender').value === 'female' ? 'female' : 'male';
-    state.age = clampNum(document.getElementById('in-age').value, 12, 100, DEFAULT_STATE.age);
-    state.weight = clampNum(document.getElementById('in-weight').value, 25, 250, DEFAULT_STATE.weight);
-    state.height = clampNum(document.getElementById('in-height').value, 100, 230, DEFAULT_STATE.height);
-    state.activity = clampNum(document.getElementById('in-activity').value, 1.2, 1.725, DEFAULT_STATE.activity);
-    state.goal = ['cut', 'maintain', 'bulk'].includes(document.getElementById('in-goal').value)
-        ? document.getElementById('in-goal').value
-        : DEFAULT_STATE.goal;
-    state.meals = Number(document.getElementById('in-meals').value) === 2 ? 2 : 3;
+    const rawGender = document.getElementById('in-gender').value;
+    const rawActivity = document.getElementById('in-activity').value;
+    const rawGoal = document.getElementById('in-goal').value;
+    const rawMeals = document.getElementById('in-meals').value;
+    const rawPace = document.getElementById('in-pace').value;
 
+    state.income = parseOptionalNum(document.getElementById('in-income').value, 0, 10000000);
+    state.fixed = parseOptionalNum(document.getElementById('in-fixed').value, 0, 10000000);
+    state.savings = parseOptionalNum(document.getElementById('in-savings').value, 0, 10000000);
+    state.gender = rawGender === 'male' || rawGender === 'female' ? rawGender : '';
+    state.age = parseOptionalNum(document.getElementById('in-age').value, 12, 100);
+    state.weight = parseOptionalNum(document.getElementById('in-weight').value, 25, 250);
+    state.height = parseOptionalNum(document.getElementById('in-height').value, 100, 230);
+    state.activity = rawActivity === '' ? null : clampNum(rawActivity, 1.2, 1.725, null);
+    state.goal = ['cut', 'maintain', 'bulk'].includes(rawGoal) ? rawGoal : '';
+    state.meals = rawMeals === '2' ? 2 : (rawMeals === '3' ? 3 : null);
+    state.targetWeight = parseOptionalNum(document.getElementById('in-target-weight').value, 25, 250);
+    state.pace = ['slow', 'standard', 'fast'].includes(rawPace) ? rawPace : 'standard';
+
+    updateTargetWeightVisibility();
     saveState();
     calculateAll();
 }
@@ -220,28 +315,80 @@ function calculateAll() {
     const result = computeBudgetAndNutrition(state);
 
     // 1. Render Financial Budget
-    document.getElementById('out-budget-month').textContent = formatMoney(result.monthlyBudget);
-    document.getElementById('out-budget-week').textContent = formatMoney(result.weeklyBudget);
-    document.getElementById('out-budget-day').textContent = Math.round(result.dailyBudget).toLocaleString('th-TH') + ' ฿';
-
     const tierBadge = document.getElementById('budget-tier-badge');
     const tierDesc = document.getElementById('out-budget-desc');
 
-    if (result.dailyBudget < 60) {
-        tierBadge.textContent = 'งบน้อยมาก';
-        tierBadge.className = 'text-xs font-medium text-ink bg-canvas border border-line px-2.5 py-0.5 rounded-full';
-        tierDesc.textContent = 'งบต่ำกว่า 60 บาท/วัน: จำเป็นต้องทำอาหารกินเองทั้งหมด เน้นวัตถุดิบหลักราคาประหยัด ได้แก่ ข้าวสาร ไข่ไก่ อกไก่แพ็กใหญ่ และผักหัวที่เก็บได้นาน';
-    } else if (result.dailyBudget <= 120) {
-        tierBadge.textContent = 'งบประหยัด';
-        tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
-        tierDesc.textContent = 'งบ 60–120 บาท/วัน: จัดสารอาหารได้ครบถ้วนและโปรตีนถึงเป้าหมายได้จริง แนะนำทำกินเองเป็นหลักและซื้อกับข้าวสลับได้บางมื้อ';
+    if (!result.hasBudget) {
+        document.getElementById('out-budget-month').textContent = '-';
+        document.getElementById('out-budget-week').textContent = '-';
+        document.getElementById('out-budget-day').textContent = '-';
+        tierBadge.textContent = 'รอกรอกข้อมูล';
+        tierBadge.className = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+        tierDesc.textContent = 'กรอกรายรับ ค่าใช้จ่ายคงที่ และเป้าหมายเงินเก็บทางซ้าย เพื่อคำนวณงบค่าอาหารที่เหลือใช้จริง';
     } else {
-        tierBadge.textContent = 'งบสบาย';
-        tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
-        tierDesc.textContent = 'งบมากกว่า 120 บาท/วัน: สามารถเลือกวัตถุดิบและเมนูได้หลากหลายมากขึ้น โดยยังคงคุมงบประมาณรายเดือนได้';
+        document.getElementById('out-budget-month').textContent = formatMoney(result.monthlyBudget);
+        document.getElementById('out-budget-week').textContent = formatMoney(result.weeklyBudget);
+        document.getElementById('out-budget-day').textContent = Math.round(result.dailyBudget).toLocaleString('th-TH') + ' ฿';
+
+        if (result.dailyBudget < 60) {
+            tierBadge.textContent = 'งบน้อยมาก';
+            tierBadge.className = 'text-xs font-medium text-ink bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+            tierDesc.textContent = 'งบต่ำกว่า 60 บาท/วัน: จำเป็นต้องทำอาหารกินเองทั้งหมด เน้นวัตถุดิบหลักราคาประหยัด ได้แก่ ข้าวสาร ไข่ไก่ อกไก่แพ็กใหญ่ และผักหัวที่เก็บได้นาน';
+        } else if (result.dailyBudget <= 120) {
+            tierBadge.textContent = 'งบประหยัด';
+            tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+            tierDesc.textContent = 'งบ 60–120 บาท/วัน: จัดสารอาหารได้ครบถ้วนและโปรตีนถึงเป้าหมายได้จริง แนะนำทำกินเองเป็นหลักและซื้อกับข้าวสลับได้บางมื้อ';
+        } else {
+            tierBadge.textContent = 'งบสบาย';
+            tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+            tierDesc.textContent = 'งบมากกว่า 120 บาท/วัน: สามารถเลือกวัตถุดิบและเมนูได้หลากหลายมากขึ้น โดยยังคงคุมงบประมาณรายเดือนได้';
+        }
     }
 
-    // 2. Render Nutrition
+    // 2. Render Nutrition & Actionable Guide
+    const targetWarnEl = document.getElementById('target-weight-warning');
+    const guideBadge = document.getElementById('guide-timeline-badge');
+    const guideSummaryRow = document.getElementById('guide-summary-row');
+    const guideEmptyMsg = document.getElementById('guide-empty-msg');
+    const guideStepsList = document.getElementById('guide-steps-list');
+    const rcBox = document.getElementById('rc-box');
+    const rcStatus = document.getElementById('rc-status');
+    const rcMsg = document.getElementById('rc-message');
+
+    if (!result.hasNutrition) {
+        document.getElementById('out-bmr').innerHTML = `- <span class="text-xs font-normal text-muted">kcal</span>`;
+        document.getElementById('out-tdee').innerHTML = `- <span class="text-xs font-normal text-muted">kcal</span>`;
+        document.getElementById('out-target-kcal').innerHTML = `- <span class="text-xs font-normal">kcal</span>`;
+        document.getElementById('out-per-meal-kcal').textContent = 'กรอกข้อมูลร่างกายเพื่อคำนวณ';
+        document.getElementById('safe-floor-notice').classList.add('hidden');
+        document.getElementById('out-p-ratio').textContent = '';
+        document.getElementById('out-protein').textContent = '-';
+        document.getElementById('out-protein-pct').textContent = '-';
+        document.getElementById('out-carbs').textContent = '-';
+        document.getElementById('out-carbs-pct').textContent = '-';
+        document.getElementById('out-fat').textContent = '-';
+        document.getElementById('out-fat-pct').textContent = '-';
+
+        targetWarnEl.classList.add('hidden');
+        guideBadge.textContent = 'รอข้อมูลร่างกาย';
+        guideBadge.className = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+        guideSummaryRow.classList.add('hidden');
+        guideEmptyMsg.classList.remove('hidden');
+        guideStepsList.classList.add('hidden');
+        document.getElementById('age-height-box').classList.add('hidden');
+
+        lastCalc = { hasBudget: result.hasBudget, hasNutrition: false, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
+        rcBox.className = 'bg-surface border border-line rounded-lg p-5';
+        rcStatus.textContent = 'รอกรอกข้อมูล';
+        rcStatus.className = 'text-xs font-medium text-muted';
+        rcMsg.textContent = 'กรอกข้อมูลการเงินและข้อมูลร่างกายให้ครบทางซ้าย เพื่อให้ระบบคำนวณต้นทุนวัตถุดิบจริงและตรวจสอบความเป็นจริงให้คุณ';
+
+        if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+            renderShoppingList();
+        }
+        return;
+    }
+
     document.getElementById('out-bmr').innerHTML = `${Math.round(result.bmr).toLocaleString('th-TH')} <span class="text-xs font-normal text-muted">kcal</span>`;
     document.getElementById('out-tdee').innerHTML = `${Math.round(result.tdee).toLocaleString('th-TH')} <span class="text-xs font-normal text-muted">kcal</span>`;
     document.getElementById('out-target-kcal').innerHTML = `${Math.round(result.targetKcal).toLocaleString('th-TH')} <span class="text-xs font-normal">kcal</span>`;
@@ -257,14 +404,68 @@ function calculateAll() {
     document.getElementById('out-fat').textContent = result.fatG;
     document.getElementById('out-fat-pct').textContent = result.fPct + '%';
 
+    // Target weight warning & Guide Card
+    if (result.targetWarning) {
+        targetWarnEl.textContent = result.targetWarning;
+        targetWarnEl.classList.remove('hidden');
+    } else {
+        targetWarnEl.classList.add('hidden');
+    }
+
+    guideEmptyMsg.classList.add('hidden');
+    guideStepsList.classList.remove('hidden');
+    guideStepsList.innerHTML = result.guideSteps.map((step, idx) => `
+        <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-brandSoft border border-brandBorder text-brandHover text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <span>${escapeHtml(step)}</span>
+        </li>
+    `).join('');
+
+    if (state.goal === 'maintain') {
+        guideBadge.textContent = 'โหมดรักษาน้ำหนัก';
+        guideBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+        guideSummaryRow.classList.remove('hidden');
+        document.getElementById('guide-weight-delta').textContent = `คงที่ ${state.weight} กก.`;
+        document.getElementById('guide-eta').textContent = 'ต่อเนื่องรายสัปดาห์';
+        document.getElementById('guide-bmi').textContent = `${result.currentBmi.toFixed(1)}`;
+    } else if (result.validTarget) {
+        const verb = state.goal === 'cut' ? 'ลด' : 'เพิ่ม';
+        const months = (result.estimatedWeeks / 4.3).toFixed(1);
+        guideBadge.textContent = `${verb} ~${result.weeklyRateKg.toFixed(2)} กก./สัปดาห์`;
+        guideBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+        guideSummaryRow.classList.remove('hidden');
+        document.getElementById('guide-weight-delta').textContent = `${state.weight} -> ${result.targetWeight} กก. (${verb} ${result.weightDelta.toFixed(1)} กก.)`;
+        document.getElementById('guide-eta').textContent = `~${result.estimatedWeeks} สัปดาห์ (~${months} เดือน)`;
+        document.getElementById('guide-bmi').textContent = `${result.currentBmi.toFixed(1)} -> ${result.targetBmi.toFixed(1)}`;
+    } else {
+        guideBadge.textContent = state.goal === 'cut' ? 'ใส่เป้าน้ำหนักเพื่อดูระยะเวลา' : 'ใส่เป้าน้ำหนักเพื่อดูระยะเวลา';
+        guideBadge.className = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+        guideSummaryRow.classList.add('hidden');
+    }
+
+    // Render Age Stage & Height Growth Guide
+    const ageBox = document.getElementById('age-height-box');
+    if (result.ageStage) {
+        ageBox.classList.remove('hidden');
+        document.getElementById('age-stage-label').textContent = `ช่วงวัยของคุณ: ${result.ageStage.stageLabel}`;
+        const hBadge = document.getElementById('age-height-badge');
+        hBadge.textContent = result.ageStage.statusBadge;
+        hBadge.className = result.ageStage.canGrowTaller
+            ? 'text-[11px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full'
+            : 'text-[11px] font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+        document.getElementById('age-height-summary').textContent = result.ageStage.summary;
+        document.getElementById('age-height-tips').innerHTML = result.ageStage.tips
+            .map(tip => `<li>${escapeHtml(tip)}</li>`)
+            .join('');
+    } else {
+        ageBox.classList.add('hidden');
+    }
+
     // 3. Shopping Plan & Reality Check
-    const shopping = computeShoppingPlan(result, priceData);
-    const rcBox = document.getElementById('rc-box');
-    const rcStatus = document.getElementById('rc-status');
-    const rcMsg = document.getElementById('rc-message');
+    const shopping = computeShoppingPlan(result, priceData, state.selectedStore);
 
     if (!shopping) {
-        lastCalc = { dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
+        lastCalc = { hasBudget: result.hasBudget, hasNutrition: true, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
         if (priceLoadState === 'loading') {
             rcBox.className = 'bg-surface border border-line rounded-lg p-5';
             rcStatus.textContent = 'กำลังโหลดราคา';
@@ -283,13 +484,20 @@ function calculateAll() {
     }
 
     lastCalc = {
+        hasBudget: result.hasBudget,
+        hasNutrition: true,
         dailyBudget: result.dailyBudget,
         dailyCost: shopping.dailyCost,
         plan: shopping.plan
     };
 
     const diff = result.dailyBudget - shopping.dailyCost;
-    if (result.dailyBudget <= 0) {
+    if (!result.hasBudget) {
+        rcBox.className = 'bg-surface border border-line rounded-lg p-5';
+        rcStatus.textContent = 'รอกรอกงบการเงิน';
+        rcStatus.className = 'text-xs font-medium text-muted';
+        rcMsg.textContent = `ต้นทุนวัตถุดิบจริงตามเป้าหมายร่างกายของคุณอยู่ที่ประมาณ ${Math.round(shopping.dailyCost)} บาท/วัน กรุณากรอกรายรับและค่าใช้จ่ายทางซ้ายเพื่อเทียบกับงบที่มี`;
+    } else if (result.dailyBudget <= 0) {
         rcBox.className = 'bg-surface border border-red-300 rounded-lg p-5';
         rcStatus.textContent = 'งบไม่เพียงพอ';
         rcStatus.className = 'text-xs font-medium text-red-700';
@@ -317,25 +525,28 @@ function renderShoppingList() {
 
     const budgetTotal = (lastCalc.dailyBudget || 0) * mult;
     document.getElementById('plan-budget-label').textContent = `งบประมาณที่มี (${labelText})`;
-    document.getElementById('plan-budget-val').textContent = formatMoney(budgetTotal);
+    document.getElementById('plan-budget-val').textContent = lastCalc.hasBudget ? formatMoney(budgetTotal) : '-';
 
     const diffCard = document.getElementById('plan-diff-card');
     const diffLabel = document.getElementById('plan-diff-label');
     const diffVal = document.getElementById('plan-diff-val');
     const tbody = document.getElementById('shopping-list-tbody');
 
-    if (!lastCalc.plan) {
+    if (!lastCalc.hasNutrition || !lastCalc.plan) {
         document.getElementById('plan-cost-val').textContent = '-';
         diffCard.className = 'border border-line rounded-md p-4 bg-canvas';
         diffLabel.textContent = 'ส่วนต่างงบประมาณ';
         diffLabel.className = 'text-xs text-muted';
         diffVal.textContent = '-';
         diffVal.className = 'text-xl font-bold text-muted tabular mt-1';
+        const emptyText = !lastCalc.hasNutrition
+            ? 'กรุณากรอกข้อมูลร่างกายและเป้าหมายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อคำนวณรายการของต้องซื้อ'
+            : (priceLoadState === 'loading'
+                ? 'กำลังโหลดข้อมูลราคาเพื่อคำนวณรายการของต้องซื้อ...'
+                : 'ไม่สามารถแสดงรายการต้นทุนได้ เนื่องจากโหลดไฟล์ prices-latest.json ไม่สำเร็จ');
         tbody.innerHTML = `
             <tr>
-                <td colspan="5" class="py-8 px-4 text-center text-xs text-muted">
-                    ${priceLoadState === 'loading' ? 'กำลังโหลดข้อมูลราคาเพื่อคำนวณรายการของต้องซื้อ...' : 'ไม่สามารถแสดงรายการต้นทุนได้ เนื่องจากโหลดไฟล์ prices-latest.json ไม่สำเร็จ'}
-                </td>
+                <td colspan="5" class="py-8 px-4 text-center text-xs text-muted">${emptyText}</td>
             </tr>
         `;
         renderDessertSection(null, labelText);
@@ -343,22 +554,29 @@ function renderShoppingList() {
     }
 
     const costTotal = lastCalc.dailyCost * mult;
-    const diff = budgetTotal - costTotal;
-
     document.getElementById('plan-cost-val').textContent = formatMoney(costTotal);
 
-    if (diff >= 0) {
-        diffCard.className = 'border border-brandBorder rounded-md p-4 bg-brandSoft';
-        diffLabel.textContent = 'คงเหลือจากงบประมาณ (พอซื้อ)';
-        diffLabel.className = 'text-xs text-brand font-medium';
-        diffVal.textContent = '+' + formatMoney(diff);
-        diffVal.className = 'text-xl font-bold text-brandHover tabular mt-1';
+    if (!lastCalc.hasBudget) {
+        diffCard.className = 'border border-line rounded-md p-4 bg-canvas';
+        diffLabel.textContent = 'ส่วนต่างงบประมาณ (รอกรอกงบ)';
+        diffLabel.className = 'text-xs text-muted';
+        diffVal.textContent = '-';
+        diffVal.className = 'text-xl font-bold text-muted tabular mt-1';
     } else {
-        diffCard.className = 'border border-amber-300 rounded-md p-4 bg-amber-50/40';
-        diffLabel.textContent = 'เกินงบประมาณที่มี';
-        diffLabel.className = 'text-xs text-amber-700 font-medium';
-        diffVal.textContent = formatMoney(diff);
-        diffVal.className = 'text-xl font-bold text-amber-700 tabular mt-1';
+        const diff = budgetTotal - costTotal;
+        if (diff >= 0) {
+            diffCard.className = 'border border-brandBorder rounded-md p-4 bg-brandSoft';
+            diffLabel.textContent = 'คงเหลือจากงบประมาณ (พอซื้อ)';
+            diffLabel.className = 'text-xs text-brand font-medium';
+            diffVal.textContent = '+' + formatMoney(diff);
+            diffVal.className = 'text-xl font-bold text-brandHover tabular mt-1';
+        } else {
+            diffCard.className = 'border border-amber-300 rounded-md p-4 bg-amber-50/40';
+            diffLabel.textContent = 'เกินงบประมาณที่มี';
+            diffLabel.className = 'text-xs text-amber-700 font-medium';
+            diffVal.textContent = formatMoney(diff);
+            diffVal.className = 'text-xl font-bold text-amber-700 tabular mt-1';
+        }
     }
 
     tbody.innerHTML = lastCalc.plan.map(item => {
@@ -386,7 +604,7 @@ function renderShoppingList() {
         `;
     }).join('');
 
-    renderDessertSection(diff, labelText);
+    renderDessertSection(lastCalc.hasBudget ? (budgetTotal - costTotal) : null, labelText);
 }
 
 function getDessertItems() {
@@ -421,9 +639,10 @@ function renderDessertSection(surplusBudget, labelText) {
     const tableWrap = document.getElementById('dessert-table-wrap');
     const tbody = document.getElementById('dessert-picker-tbody');
 
-    subtitleEl.textContent = `จัดสรรของหวาน น้ำอัดลม น้ำหวาน หรือมาม่าแก้เบื่อข้าวจากงบส่วนต่างหลังซื้อวัตถุดิบหลักครบแล้ว (${labelText})`;
+    const storeLabelText = state.selectedStore === 'all' ? 'ราคาถูกสุดรวม 4 ห้าง' : `ราคาที่ ${STORE_LABELS[state.selectedStore]}`;
+    subtitleEl.textContent = `จัดสรรของหวาน น้ำอัดลม น้ำหวาน หรือมาม่าแก้เบื่อข้าวจากงบส่วนต่างหลังซื้อวัตถุดิบหลักครบแล้ว (${labelText} · ${storeLabelText})`;
 
-    const desserts = getDessertItems();
+    const desserts = getDessertItems().filter(item => getEffectiveStorePrice(item, state.selectedStore) !== null);
 
     if (surplusBudget === null || desserts.length === 0) {
         clearBtn.classList.add('hidden');
@@ -431,14 +650,18 @@ function renderDessertSection(surplusBudget, labelText) {
         filterBar.classList.add('hidden');
         tableWrap.classList.add('hidden');
         noticeEl.classList.remove('hidden');
-        noticeEl.textContent = priceLoadState === 'loading'
-            ? 'กำลังโหลดข้อมูลราคาของหวาน เครื่องดื่ม และมาม่า...'
-            : 'ยังไม่มีข้อมูลราคาในระบบ หรือโหลดไฟล์ prices-latest.json ไม่สำเร็จ';
+        if (priceLoadState === 'loading') {
+            noticeEl.textContent = 'กำลังโหลดข้อมูลราคาของหวาน เครื่องดื่ม และมาม่า...';
+        } else if (!lastCalc.hasBudget || !lastCalc.hasNutrition) {
+            noticeEl.textContent = 'กรุณากรอกข้อมูลการเงินและร่างกายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อให้ระบบคำนวณงบส่วนต่างสำหรับเลือกของหวาน เครื่องดื่ม และมาม่า';
+        } else {
+            noticeEl.textContent = 'ยังไม่มีข้อมูลราคาในระบบ หรือไม่มีรายการสินค้ากลุ่มนี้ในห้างที่เลือก';
+        }
         return;
     }
 
     const cheapestDessertPrice = desserts.reduce((min, item) => {
-        const best = getCheapestStore(item);
+        const best = getEffectiveStorePrice(item, state.selectedStore);
         return best && best.price < min ? best.price : min;
     }, Infinity);
 
@@ -466,7 +689,7 @@ function renderDessertSection(surplusBudget, labelText) {
     let totalPickedQty = 0;
 
     const allRowsData = desserts.map(item => {
-        const best = getCheapestStore(item);
+        const best = getEffectiveStorePrice(item, state.selectedStore);
         const qty = Number(state.dessertPicks[item.id]) || 0;
         const price = best ? best.price : 0;
         pickedCost += qty * price;
@@ -475,9 +698,13 @@ function renderDessertSection(surplusBudget, labelText) {
         return { item, best, qty, price };
     });
 
-    const rowsData = allRowsData.filter(({ item }) =>
-        state.treatCategory === 'all' || item.category === state.treatCategory
-    );
+    const rowsData = allRowsData.filter(({ item }) => {
+        const catOk = state.treatCategory === 'all' || item.category === state.treatCategory;
+        const packOk = state.packFilter === 'all'
+            || (state.packFilter === 'pack' && isPackItem(item))
+            || (state.packFilter === 'single' && !isPackItem(item));
+        return catOk && packOk;
+    });
 
     const netRemaining = surplusBudget - pickedCost;
 
@@ -485,7 +712,7 @@ function renderDessertSection(surplusBudget, labelText) {
     document.getElementById('dessert-surplus-label').textContent = `งบส่วนต่างหลังซื้อของจำเป็น (${labelText})`;
     document.getElementById('dessert-surplus-val').textContent = formatMoney(surplusBudget);
     document.getElementById('dessert-picked-val').textContent = formatMoney(pickedCost);
-    document.getElementById('dessert-picked-kcal').textContent = `รวมพลังงาน ~${Math.round(pickedKcal).toLocaleString('th-TH')} kcal (${totalPickedQty} ชิ้น)`;
+    document.getElementById('dessert-picked-kcal').textContent = `รวมพลังงาน ~${Math.round(pickedKcal).toLocaleString('th-TH')} kcal (${totalPickedQty} รายการ)`;
 
     const netCard = document.getElementById('dessert-net-card');
     const netLabel = document.getElementById('dessert-net-label');
@@ -505,22 +732,37 @@ function renderDessertSection(surplusBudget, labelText) {
         netVal.className = 'text-lg font-bold text-amber-700 tabular mt-1';
     }
 
+    if (rowsData.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="py-8 px-4 text-center text-xs text-muted">ไม่พบรายการที่ตรงกับตัวกรองหมวดหมู่/รูปแบบแพ็คที่เลือก</td>
+            </tr>
+        `;
+        return;
+    }
+
     tbody.innerHTML = rowsData.map(({ item, best, qty, price }) => {
         const canAddMore = best && netRemaining >= price;
         const moreCount = best && netRemaining > 0 ? Math.floor(netRemaining / price) : 0;
         const fmtPrice = fmtPriceNum(price);
+        const packBadge = isPackItem(item)
+            ? '<span class="ml-1.5 text-[10px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-1.5 py-0.5 rounded">แบบแพ็ค</span>'
+            : '';
+        const unitAvgHint = isPackItem(item) && Number(item.baseAmount) > 1
+            ? ` · เฉลี่ย ${fmtPriceNum(Math.round((price / item.baseAmount) * 10) / 10)} ฿/ชิ้น`
+            : '';
 
         return `
             <tr class="hover:bg-canvas/60 transition">
                 <td class="py-3 px-4">
-                    <div class="font-medium text-ink"><span class="text-brandHover font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}</div>
-                    <div class="text-xs text-muted mt-0.5">${escapeHtml(item.unit)}</div>
+                    <div class="font-medium text-ink"><span class="text-brandHover font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}${packBadge}</div>
+                    <div class="text-xs text-muted mt-0.5">${escapeHtml(item.unit)}${escapeHtml(unitAvgHint)}</div>
                 </td>
                 <td class="py-3 px-3 text-xs text-muted tabular whitespace-nowrap">~${Number(item.kcal) || 0} kcal</td>
                 <td class="py-3 px-3 text-xs text-brand font-medium whitespace-nowrap">${best ? escapeHtml(best.name) : '-'}</td>
                 <td class="py-3 px-3 text-right tabular whitespace-nowrap">
                     <div class="font-semibold text-ink">${best ? `${fmtPrice} ฿` : '-'}</div>
-                    <div class="text-[11px] text-muted">${moreCount > 0 ? `เพิ่มได้อีก ${moreCount} ชิ้น` : 'ครบงบแล้ว'}</div>
+                    <div class="text-[11px] text-muted">${moreCount > 0 ? `เพิ่มได้อีก ${moreCount}` : 'ครบงบแล้ว'}</div>
                 </td>
                 <td class="py-3 px-4 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
@@ -557,15 +799,19 @@ function renderPriceTable() {
     updatedAtEl.textContent = `อัปเดตราคาล่าสุดจากระบบอัตโนมัติ: ${priceData.updatedAt || '-'}`;
 
     const filteredItems = priceData.items.filter(item => {
-        if (state.priceCategory === 'all') return true;
         const cat = item.category || 'essential';
-        return cat === state.priceCategory;
+        const catOk = state.priceCategory === 'all' || cat === state.priceCategory;
+        const packOk = state.packFilter === 'all'
+            || (state.packFilter === 'pack' && isPackItem(item))
+            || (state.packFilter === 'single' && !isPackItem(item));
+        const storeOk = state.selectedStore === 'all' || getEffectiveStorePrice(item, state.selectedStore) !== null;
+        return catOk && packOk && storeOk;
     });
 
     if (filteredItems.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="py-8 px-4 text-center text-xs text-muted">ไม่พบรายการสินค้าในหมวดหมู่นี้</td>
+                <td colspan="7" class="py-8 px-4 text-center text-xs text-muted">ไม่พบรายการสินค้าที่ตรงกับห้างและตัวกรองที่เลือก</td>
             </tr>
         `;
         return;
@@ -574,7 +820,7 @@ function renderPriceTable() {
     const bestIdByGroup = {};
     const groupIds = [...new Set(filteredItems.map(i => i.group).filter(Boolean))];
     groupIds.forEach(gid => {
-        const opts = getGroupOptions(priceData, gid);
+        const opts = getGroupOptions(priceData, gid, state.selectedStore);
         if (opts.length > 1) {
             bestIdByGroup[gid] = opts[0].item.id;
         }
@@ -594,7 +840,7 @@ function renderPriceTable() {
             `);
         }
 
-        const best = getCheapestStore(item);
+        const best = getEffectiveStorePrice(item, state.selectedStore);
         const cellStyle = (key) => best && key === best.key
             ? 'text-brandHover font-semibold bg-brandSoft'
             : 'text-ink';
@@ -602,11 +848,14 @@ function renderPriceTable() {
         const bestGroupBadge = isBestInGroup
             ? '<span class="ml-1.5 text-[10px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-1.5 py-0.5 rounded">คุ้มสุดในหมวด</span>'
             : '';
+        const packBadge = isPackItem(item)
+            ? '<span class="ml-1.5 text-[10px] font-medium text-ink bg-canvas border border-line px-1.5 py-0.5 rounded">แบบแพ็ค</span>'
+            : '';
 
         rowsHtml.push(`
             <tr class="hover:bg-canvas/50 transition">
                 <td class="py-3 px-4">
-                    <div class="font-medium text-ink"><span class="font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}${bestGroupBadge}</div>
+                    <div class="font-medium text-ink"><span class="font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}${packBadge}${bestGroupBadge}</div>
                 </td>
                 <td class="py-3 px-3 text-xs text-muted whitespace-nowrap">${escapeHtml(item.unit)}</td>
                 <td class="py-3 px-3 text-right tabular ${cellStyle('lotus')}">${fmtPriceNum(item.prices.lotus)}</td>

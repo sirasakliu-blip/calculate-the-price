@@ -371,6 +371,40 @@
       }
     },
     {
+      "id": "canned_fish_roza_pack10",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "packType": "pack",
+      "brand": "โรซ่า",
+      "name": "ปลาแมคเคอเรลในซอสมะเขือเทศ 155 ก. (ยกแพ็ก 10)",
+      "unit": "1 แพ็ก (10 กระป๋อง)",
+      "baseAmount": 10,
+      "prices": {
+        "lotus": 187,
+        "makro": 185,
+        "seven": 195,
+        "cj": 189
+      }
+    },
+    {
+      "id": "canned_fish_3chefs_pack10",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "packType": "pack",
+      "brand": "สามแม่ครัว",
+      "name": "ปลาซาร์ดีนในซอสมะเขือเทศ 155 ก. (ยกแพ็ก 10)",
+      "unit": "1 แพ็ก (10 กระป๋อง)",
+      "baseAmount": 10,
+      "prices": {
+        "lotus": 196,
+        "makro": 192,
+        "seven": 205,
+        "cj": 198
+      }
+    },
+    {
       "id": "canned_tuna_sealect",
       "group": "canned_tuna",
       "groupLabel": "ทูน่ากระป๋อง (โปรตีนทางเลือก)",
@@ -564,6 +598,24 @@
       }
     },
     {
+      "id": "yogurt_dutchie_pack4",
+      "group": "yogurt",
+      "groupLabel": "ของหวาน: โยเกิร์ต",
+      "category": "dessert",
+      "packType": "pack",
+      "brand": "ดัชชี่",
+      "name": "โยเกิร์ต 135 ก. แพ็ก 4 ถ้วย",
+      "unit": "1 แพ็ก (4 ถ้วย)",
+      "baseAmount": 4,
+      "kcal": 440,
+      "prices": {
+        "lotus": 55,
+        "makro": 52,
+        "seven": 59,
+        "cj": 56
+      }
+    },
+    {
       "id": "yogurt_meiji_bulgaria",
       "group": "yogurt",
       "groupLabel": "ของหวาน: โยเกิร์ต",
@@ -581,6 +633,24 @@
       }
     },
     {
+      "id": "yogurt_meiji_pack4",
+      "group": "yogurt",
+      "groupLabel": "ของหวาน: โยเกิร์ต",
+      "category": "dessert",
+      "packType": "pack",
+      "brand": "เมจิ บัลแกเรีย",
+      "name": "โยเกิร์ตรสธรรมชาติ 110 ก. แพ็ก 4 ถ้วย",
+      "unit": "1 แพ็ก (4 ถ้วย)",
+      "baseAmount": 4,
+      "kcal": 360,
+      "prices": {
+        "lotus": 76,
+        "makro": 72,
+        "seven": 82,
+        "cj": 76
+      }
+    },
+    {
       "id": "grass_jelly_chakangrao",
       "group": "grass_jelly",
       "groupLabel": "ของหวาน: ขนมถ้วยเย็น",
@@ -595,6 +665,24 @@
         "makro": 12,
         "seven": 15,
         "cj": 13
+      }
+    },
+    {
+      "id": "grass_jelly_pack4",
+      "group": "grass_jelly",
+      "groupLabel": "ของหวาน: ขนมถ้วยเย็น",
+      "category": "dessert",
+      "packType": "pack",
+      "brand": "เฉาก๊วยชากังราว",
+      "name": "เฉาก๊วยพร้อมทาน 180 ก. แพ็ก 4 ถ้วย",
+      "unit": "1 แพ็ก (4 ถ้วย)",
+      "baseAmount": 4,
+      "kcal": 480,
+      "prices": {
+        "lotus": 52,
+        "makro": 46,
+        "seven": 56,
+        "cj": 50
       }
     },
     {
@@ -853,6 +941,60 @@
       }
     },
     {
+      "id": "drink_coke_zero_pack6",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "โค้ก ซีโร่",
+      "name": "กระป๋อง 325 มล. ยกแพ็ก 6 กระป๋อง",
+      "unit": "1 แพ็ก (6 กระป๋อง)",
+      "baseAmount": 6,
+      "kcal": 0,
+      "prices": {
+        "lotus": 89,
+        "makro": 84,
+        "seven": 95,
+        "cj": 89
+      }
+    },
+    {
+      "id": "drink_pepsi_max_pack6",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "เป๊ปซี่",
+      "name": "เป๊ปซี่ ไม่มีน้ำตาล 345 มล. ยกแพ็ก 6 ขวด",
+      "unit": "1 แพ็ก (6 ขวด)",
+      "baseAmount": 6,
+      "kcal": 0,
+      "prices": {
+        "lotus": 78,
+        "makro": 72,
+        "seven": 84,
+        "cj": 78
+      }
+    },
+    {
+      "id": "drink_est_cola_pack6",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "เอส โคล่า",
+      "name": "ขวด 360 มล. ยกแพ็ก 6 ขวด",
+      "unit": "1 แพ็ก (6 ขวด)",
+      "baseAmount": 6,
+      "kcal": 840,
+      "prices": {
+        "lotus": 66,
+        "makro": 60,
+        "seven": 72,
+        "cj": 66
+      }
+    },
+    {
       "id": "drink_oishi_greentea_350",
       "group": "sweet_drink",
       "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
@@ -1074,6 +1216,60 @@
       }
     },
     {
+      "id": "drink_oishi_nosugar_pack6",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "โออิชิ กรีนที",
+      "name": "ชาเขียวไม่มีน้ำตาล 500 มล. ยกแพ็ก 6 ขวด",
+      "unit": "1 แพ็ก (6 ขวด)",
+      "baseAmount": 6,
+      "kcal": 0,
+      "prices": {
+        "lotus": 109,
+        "makro": 102,
+        "seven": 115,
+        "cj": 109
+      }
+    },
+    {
+      "id": "drink_ichitan_pack6",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "อิชิตัน กรีนที",
+      "name": "รสน้ำผึ้งมะนาว 420 มล. ยกแพ็ก 6 ขวด",
+      "unit": "1 แพ็ก (6 ขวด)",
+      "baseAmount": 6,
+      "kcal": 660,
+      "prices": {
+        "lotus": 99,
+        "makro": 92,
+        "seven": 108,
+        "cj": 99
+      }
+    },
+    {
+      "id": "drink_lactasoy_300_pack6",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "packType": "pack",
+      "brand": "แลคตาซอย",
+      "name": "นมถั่วเหลือง 300 มล. ยกแพ็ก 6 กล่อง",
+      "unit": "1 แพ็ก (6 กล่อง)",
+      "baseAmount": 6,
+      "kcal": 1020,
+      "prices": {
+        "lotus": 55,
+        "makro": 52,
+        "seven": 58,
+        "cj": 55
+      }
+    },
+    {
       "id": "noodle_mama_tomyum",
       "group": "instant_noodle",
       "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
@@ -1112,6 +1308,7 @@
       "group": "instant_noodle",
       "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
       "category": "noodle",
+      "packType": "pack",
       "brand": "มาม่า",
       "name": "รสต้มยำกุ้ง / หมูสับ แพ็กใหญ่ 5 ซอง",
       "unit": "1 แพ็ก (5 ซอง)",
@@ -1142,6 +1339,24 @@
       }
     },
     {
+      "id": "noodle_mama_ok_pack4",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "packType": "pack",
+      "brand": "มาม่า OK",
+      "name": "ออเรียนทัลคิตเชน ยกแพ็ก 4 ซอง",
+      "unit": "1 แพ็ก (4 ซอง)",
+      "baseAmount": 4,
+      "kcal": 1520,
+      "prices": {
+        "lotus": 56,
+        "makro": 52,
+        "seven": 59,
+        "cj": 56
+      }
+    },
+    {
       "id": "noodle_waiwai_original",
       "group": "instant_noodle",
       "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
@@ -1159,6 +1374,24 @@
       }
     },
     {
+      "id": "noodle_waiwai_pack5",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "packType": "pack",
+      "brand": "ไวไว",
+      "name": "รสปรุงสำเร็จ / หมูสับ ยกแพ็ก 5 ซอง",
+      "unit": "1 แพ็ก (5 ซอง)",
+      "baseAmount": 5,
+      "kcal": 1350,
+      "prices": {
+        "lotus": 33,
+        "makro": 30,
+        "seven": 35,
+        "cj": 33
+      }
+    },
+    {
       "id": "noodle_yumyum_tomyum",
       "group": "instant_noodle",
       "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
@@ -1173,6 +1406,24 @@
         "makro": 6.3,
         "seven": 7,
         "cj": 7
+      }
+    },
+    {
+      "id": "noodle_yumyum_pack5",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "packType": "pack",
+      "brand": "ยำยำ จัมโบ้",
+      "name": "รสต้มยำกุ้ง / หมูสับ ยกแพ็ก 5 ซอง",
+      "unit": "1 แพ็ก (5 ซอง)",
+      "baseAmount": 5,
+      "kcal": 1550,
+      "prices": {
+        "lotus": 33,
+        "makro": 30.5,
+        "seven": 35,
+        "cj": 33
       }
     },
     {

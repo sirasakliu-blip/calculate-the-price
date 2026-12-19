@@ -19,7 +19,8 @@ const DEFAULT_STATE = {
     planPeriod: 'week',
     storeMode: 'multi',
     selectedStores: ['lotus', 'makro', 'seven', 'cj'],
-    proteinChoice: 'mixed',
+    selectedProteins: ['chicken_breast', 'pork_loin'],
+    selectedExtras: ['eggs', 'rice', 'cabbage'],
     packFilter: 'all',
     dessertPicks: {},
     treatVariants: {},
@@ -46,7 +47,8 @@ function sanitizeState(raw) {
     const validPaces = ['slow', 'standard', 'fast'];
     const validPeriods = ['day', 'week', 'month'];
     const allStoreKeys = ['lotus', 'makro', 'seven', 'cj'];
-    const validProteins = ['mixed', 'chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood'];
+    const allProteinKeys = ['chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood', 'canned_tuna'];
+    const allExtraKeys = ['eggs', 'rice', 'cabbage', 'canned_fish', 'chinese_cabbage', 'oil', 'soy_sauce'];
     const validPackFilters = ['all', 'single', 'pack'];
     const validCategories = ['all', 'essential', 'dessert', 'drink', 'noodle'];
     const validTreatCategories = ['all', 'dessert', 'drink', 'noodle'];
@@ -57,6 +59,15 @@ function sanitizeState(raw) {
         : [...allStoreKeys];
     if (cleanStores.length === 0) cleanStores = storeMode === 'single' ? ['lotus'] : [...allStoreKeys];
     if (storeMode === 'single') cleanStores = [cleanStores[0]];
+
+    let cleanProteins = Array.isArray(merged.selectedProteins)
+        ? [...new Set(merged.selectedProteins.filter(k => allProteinKeys.includes(k)))]
+        : [...DEFAULT_STATE.selectedProteins];
+    if (cleanProteins.length === 0) cleanProteins = ['chicken_breast'];
+
+    const cleanExtras = Array.isArray(merged.selectedExtras)
+        ? [...new Set(merged.selectedExtras.filter(k => allExtraKeys.includes(k)))]
+        : [...DEFAULT_STATE.selectedExtras];
 
     const cleanPicks = {};
     if (merged.dessertPicks && typeof merged.dessertPicks === 'object') {
@@ -96,7 +107,8 @@ function sanitizeState(raw) {
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
         storeMode,
         selectedStores: cleanStores,
-        proteinChoice: validProteins.includes(merged.proteinChoice) ? merged.proteinChoice : DEFAULT_STATE.proteinChoice,
+        selectedProteins: cleanProteins,
+        selectedExtras: cleanExtras,
         packFilter: validPackFilters.includes(merged.packFilter) ? merged.packFilter : DEFAULT_STATE.packFilter,
         dessertPicks: cleanPicks,
         treatVariants: cleanVariants,
@@ -155,7 +167,7 @@ function syncInputs() {
     updateTargetWeightVisibility();
     setPlanPeriod(state.planPeriod, false);
     renderStoreSelectorUI();
-    setProteinChoice(state.proteinChoice, false);
+    renderIngredientPillsUI();
     setPackFilter(state.packFilter, false);
     setTreatCategory(state.treatCategory, false);
     setPriceCategory(state.priceCategory, false);
@@ -279,22 +291,78 @@ function toggleStore(storeKey) {
     }
 }
 
-function setProteinChoice(choice, shouldRender = true) {
-    const validChoices = ['mixed', 'chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood'];
-    const validChoice = validChoices.includes(choice) ? choice : 'mixed';
-    state.proteinChoice = validChoice;
-    validChoices.forEach(c => {
-        const btn = document.getElementById('protein-' + c);
+const PROTEIN_PILL_LABELS = {
+    chicken_breast: 'อกไก่',
+    pork_loin: 'หมูสันนอก',
+    pork_tenderloin: 'หมูสันใน',
+    pork_mince: 'หมูสับ',
+    seafood: 'อาหารทะเล',
+    canned_tuna: 'ทูน่ากระป๋อง'
+};
+
+const EXTRA_PILL_LABELS = {
+    eggs: 'ไข่ไก่',
+    rice: 'ข้าวสาร',
+    cabbage: 'กะหล่ำปลีสด',
+    canned_fish: 'ปลากระป๋อง',
+    chinese_cabbage: 'ผักกาดขาว',
+    oil: 'น้ำมันพืช',
+    soy_sauce: 'ซีอิ๊วขาว'
+};
+
+function renderIngredientPillsUI() {
+    const activeProteins = Array.isArray(state.selectedProteins) ? state.selectedProteins : ['chicken_breast'];
+    Object.entries(PROTEIN_PILL_LABELS).forEach(([key, label]) => {
+        const btn = document.getElementById('protein-' + key);
         if (!btn) return;
-        btn.className = c === validChoice
-            ? 'px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition'
-            : 'px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition';
+        const on = activeProteins.includes(key);
+        btn.textContent = on ? label : `+ ${label}`;
+        btn.className = on
+            ? 'px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
     });
-    if (shouldRender) {
-        saveState();
-        calculateAll();
-        renderShoppingList();
+
+    const activeExtras = Array.isArray(state.selectedExtras) ? state.selectedExtras : [];
+    Object.entries(EXTRA_PILL_LABELS).forEach(([key, label]) => {
+        const btn = document.getElementById('extra-' + key);
+        if (!btn) return;
+        const on = activeExtras.includes(key);
+        btn.textContent = on ? label : `+ ${label}`;
+        btn.className = on
+            ? 'px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+    });
+}
+
+function toggleProtein(key) {
+    if (!PROTEIN_PILL_LABELS[key]) return;
+    const current = Array.isArray(state.selectedProteins) ? state.selectedProteins : ['chicken_breast'];
+    if (current.includes(key)) {
+        // คงโปรตีนหลักไว้อย่างน้อย 1 อย่างเสมอ
+        if (current.length > 1) {
+            state.selectedProteins = current.filter(k => k !== key);
+        }
+    } else {
+        state.selectedProteins = [...current, key];
     }
+    saveState();
+    renderIngredientPillsUI();
+    calculateAll();
+    renderShoppingList();
+}
+
+function toggleExtra(key) {
+    if (!EXTRA_PILL_LABELS[key]) return;
+    const current = Array.isArray(state.selectedExtras) ? state.selectedExtras : [];
+    if (current.includes(key)) {
+        state.selectedExtras = current.filter(k => k !== key);
+    } else {
+        state.selectedExtras = [...current, key];
+    }
+    saveState();
+    renderIngredientPillsUI();
+    calculateAll();
+    renderShoppingList();
 }
 
 function setPackFilter(mode, shouldRender = true) {
@@ -567,9 +635,9 @@ function calculateAll() {
 
     // 3. Shopping Plan & Reality Check
     const activeStores = getActiveStoresParam();
-    const shopping = computeShoppingPlan(result, priceData, activeStores, state.proteinChoice);
+    const shopping = computeShoppingPlan(result, priceData, activeStores, state.selectedProteins, state.selectedExtras);
     const allStoresShopping = state.storeMode === 'single'
-        ? computeShoppingPlan(result, priceData, 'all', state.proteinChoice)
+        ? computeShoppingPlan(result, priceData, 'all', state.selectedProteins, state.selectedExtras)
         : null;
     renderStoreSelectorUI(
         shopping ? shopping.dailyCost * 7 : null,
@@ -720,9 +788,12 @@ function renderShoppingList() {
         }
     }
 
-    const fmtQty = (q, unit) => unit === 'ฟอง'
-        ? `${Math.ceil(q)} ${unit}`
-        : (unit === 'กระป๋อง' ? `${q.toFixed(1)} ${unit}` : `${q.toFixed(2)} ${unit}`);
+    const fmtQty = (q, unit) => {
+        if (unit === 'ฟอง') return `${Math.ceil(q)} ${unit}`;
+        if (unit === 'ขวด') return `${Math.max(1, Math.ceil(q))} ${unit}`;
+        if (unit === 'กระป๋อง') return `${q.toFixed(1)} ${unit}`;
+        return `${q.toFixed(2)} ${unit}`;
+    };
 
     tbody.innerHTML = lastCalc.plan.map(item => {
         const qty = item.dailyQty * mult;

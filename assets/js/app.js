@@ -22,11 +22,12 @@ const DEFAULT_STATE = {
     proteinChoice: 'mixed',
     packFilter: 'all',
     dessertPicks: {},
+    treatVariants: {},
     treatCategory: 'all',
     priceCategory: 'all'
 };
 
-let state = { ...DEFAULT_STATE, dessertPicks: {} };
+let state = { ...DEFAULT_STATE, dessertPicks: {}, treatVariants: {} };
 let lastCalc = {};
 let priceData = null;
 let priceLoadState = 'loading'; // 'loading' | 'ready' | 'error'
@@ -67,6 +68,15 @@ function sanitizeState(raw) {
         });
     }
 
+    const cleanVariants = {};
+    if (merged.treatVariants && typeof merged.treatVariants === 'object') {
+        Object.entries(merged.treatVariants).forEach(([k, v]) => {
+            if (typeof k === 'string' && typeof v === 'string' && k.length < 64 && v.length < 64) {
+                cleanVariants[k] = v;
+            }
+        });
+    }
+
     const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
     const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
 
@@ -89,6 +99,7 @@ function sanitizeState(raw) {
         proteinChoice: validProteins.includes(merged.proteinChoice) ? merged.proteinChoice : DEFAULT_STATE.proteinChoice,
         packFilter: validPackFilters.includes(merged.packFilter) ? merged.packFilter : DEFAULT_STATE.packFilter,
         dessertPicks: cleanPicks,
+        treatVariants: cleanVariants,
         treatCategory: validTreatCategories.includes(merged.treatCategory) ? merged.treatCategory : DEFAULT_STATE.treatCategory,
         priceCategory: validCategories.includes(merged.priceCategory) ? merged.priceCategory : DEFAULT_STATE.priceCategory
     };
@@ -783,6 +794,13 @@ function clearDessertPicks() {
     renderShoppingList();
 }
 
+function selectTreatVariant(familyKey, itemId) {
+    if (!familyKey || !itemId) return;
+    state.treatVariants[familyKey] = itemId;
+    saveState();
+    renderShoppingList();
+}
+
 function renderDessertSection(surplusBudget, labelText) {
     const subtitleEl = document.getElementById('dessert-subtitle');
     const clearBtn = document.getElementById('dessert-clear-btn');
@@ -899,7 +917,24 @@ function renderDessertSection(surplusBudget, labelText) {
         return;
     }
 
-    tbody.innerHTML = rowsData.map(({ item, best, qty, price }) => {
+    // จัดกลุ่มสินค้าที่มีหลายขนาด (variantFamily) ให้อยู่แถวเดียวกันพร้อมปุ่มกดสลับขนาดจริง
+    const familyOrder = [];
+    const familyMap = {};
+    rowsData.forEach(entry => {
+        const famKey = entry.item.variantFamily || entry.item.id;
+        if (!familyMap[famKey]) {
+            familyMap[famKey] = [];
+            familyOrder.push(famKey);
+        }
+        familyMap[famKey].push(entry);
+    });
+
+    tbody.innerHTML = familyOrder.map(famKey => {
+        const variants = familyMap[famKey];
+        const savedId = state.treatVariants && state.treatVariants[famKey];
+        const activeEntry = variants.find(v => v.item.id === savedId) || variants[0];
+        const { item, best, qty, price } = activeEntry;
+
         const canAddMore = best && netRemaining >= price;
         const moreCount = best && netRemaining > 0 ? Math.floor(netRemaining / price) : 0;
         const fmtPrice = fmtPriceNum(price);
@@ -910,11 +945,28 @@ function renderDessertSection(surplusBudget, labelText) {
             ? ` · เฉลี่ย ${fmtPriceNum(Math.round((price / item.baseAmount) * 10) / 10)} ฿/ชิ้น`
             : '';
 
+        const titleHtml = variants.length > 1 && item.variantTitle
+            ? `<div class="font-medium text-ink"><span class="text-brandHover font-semibold">${escapeHtml(item.variantTitle)}</span>${packBadge}</div>`
+            : `<div class="font-medium text-ink"><span class="text-brandHover font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}${packBadge}</div>`;
+
+        const variantPillsHtml = variants.length > 1
+            ? `<div class="flex flex-wrap gap-1 mt-1.5">${variants.map(v => {
+                const isSelected = v.item.id === item.id;
+                const vQty = v.qty || 0;
+                const label = v.item.sizeLabel || v.item.unit;
+                const pillCls = isSelected
+                    ? 'px-2 py-0.5 rounded border border-brandBorder bg-brandSoft text-brandHover text-[11px] font-semibold transition'
+                    : 'px-2 py-0.5 rounded border border-line bg-surface text-muted hover:text-ink text-[11px] transition';
+                return `<button onclick="selectTreatVariant('${escapeHtml(famKey)}', '${escapeHtml(v.item.id)}')" class="${pillCls}">${escapeHtml(label)}${vQty > 0 ? ` (${vQty})` : ''}</button>`;
+            }).join('')}</div>`
+            : '';
+
         return `
-            <tr class="hover:bg-canvas/60 transition">
+            <tr class="hover:bg-canvas/60 transition align-top">
                 <td class="py-3 px-4">
-                    <div class="font-medium text-ink"><span class="text-brandHover font-semibold">${escapeHtml(item.brand)}</span> · ${escapeHtml(item.name)}${packBadge}</div>
+                    ${titleHtml}
                     <div class="text-xs text-muted mt-0.5">${escapeHtml(item.unit)}${escapeHtml(unitAvgHint)}</div>
+                    ${variantPillsHtml}
                 </td>
                 <td class="py-3 px-3 text-xs text-muted tabular whitespace-nowrap">~${Number(item.kcal) || 0} kcal</td>
                 <td class="py-3 px-3 text-xs text-brand font-medium whitespace-nowrap">${best ? escapeHtml(best.name) : '-'}</td>

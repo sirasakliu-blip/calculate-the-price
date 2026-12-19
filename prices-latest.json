@@ -463,7 +463,7 @@
       "baseAmount": 1,
       "prices": {
         "lotus": null,
-        "makro": 139,
+        "makro": 119,
         "seven": null,
         "cj": null
       }
@@ -478,10 +478,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 159,
-        "makro": 149,
-        "seven": 189,
-        "cj": 155
+        "lotus": 149,
+        "makro": 135,
+        "seven": 179,
+        "cj": 145
       }
     },
     {
@@ -494,10 +494,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 165,
-        "makro": 155,
+        "lotus": 155,
+        "makro": 139,
         "seven": null,
-        "cj": 159
+        "cj": 149
       }
     },
     {
@@ -511,7 +511,7 @@
       "baseAmount": 1,
       "prices": {
         "lotus": null,
-        "makro": 149,
+        "makro": 129,
         "seven": null,
         "cj": null
       }
@@ -526,10 +526,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 165,
-        "makro": 155,
+        "lotus": 145,
+        "makro": 135,
         "seven": null,
-        "cj": 159
+        "cj": 142
       }
     },
     {
@@ -542,10 +542,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 169,
-        "makro": 159,
+        "lotus": 149,
+        "makro": 139,
         "seven": null,
-        "cj": 165
+        "cj": 145
       }
     },
     {
@@ -559,7 +559,7 @@
       "baseAmount": 1,
       "prices": {
         "lotus": null,
-        "makro": 159,
+        "makro": 145,
         "seven": null,
         "cj": null
       }
@@ -574,10 +574,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 175,
-        "makro": 165,
+        "lotus": 159,
+        "makro": 149,
         "seven": null,
-        "cj": 169
+        "cj": 155
       }
     },
     {
@@ -590,10 +590,10 @@
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 179,
-        "makro": 169,
+        "lotus": 165,
+        "makro": 152,
         "seven": null,
-        "cj": 175
+        "cj": 159
       }
     },
     {
@@ -602,12 +602,12 @@
       "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
       "category": "essential",
       "brand": "aro",
-      "name": "เนื้อปลาดอลลี่แล่แช่แข็ง",
+      "name": "เนื้อปลาดอลลี่ (แพนกาเซียส) แล่แช่แข็ง",
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
         "lotus": null,
-        "makro": 129,
+        "makro": 89,
         "seven": null,
         "cj": null
       }
@@ -618,14 +618,14 @@
       "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
       "category": "essential",
       "brand": "Lotus's",
-      "name": "เนื้อปลาดอลลี่แล่แช่แข็ง",
+      "name": "เนื้อปลาดอลลี่ (แพนกาเซียส) แล่แช่แข็ง",
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 139,
+        "lotus": 129,
         "makro": null,
         "seven": null,
-        "cj": 145
+        "cj": 125
       }
     },
     {
@@ -633,15 +633,15 @@
       "group": "seafood",
       "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
       "category": "essential",
-      "brand": "ปลาซาบะนอร์เวย์",
-      "name": "เนื้อปลาซาบะแล่สด / แช่แข็ง",
+      "brand": "ปลาซาบะแช่แข็ง (ไซส์ M)",
+      "name": "ปลาซาบะญี่ปุ่นแช่แข็ง",
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 149,
-        "makro": 135,
-        "seven": 179,
-        "cj": 145
+        "lotus": 99,
+        "makro": 89,
+        "seven": 135,
+        "cj": 95
       }
     },
     {
@@ -649,15 +649,15 @@
       "group": "seafood",
       "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
       "category": "essential",
-      "brand": "อาหารทะเลสด",
-      "name": "ปลาหมึกกล้วยสด / แช่แข็ง",
+      "brand": "ปลาหมึกแช่แข็ง",
+      "name": "หมึกหั่นวง / หมึกบั้งแช่แข็ง",
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 219,
-        "makro": 199,
+        "lotus": 159,
+        "makro": 139,
         "seven": null,
-        "cj": 209
+        "cj": 149
       }
     },
     {
@@ -666,14 +666,14 @@
       "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
       "category": "essential",
       "brand": "CP",
-      "name": "กุ้งขาวแวนนาไมสด / แช่แข็ง",
+      "name": "กุ้งขาวแช่แข็ง (ไซส์ L)",
       "unit": "1 กก.",
       "baseAmount": 1,
       "prices": {
-        "lotus": 239,
-        "makro": 219,
+        "lotus": 289,
+        "makro": 275,
         "seven": null,
-        "cj": 229
+        "cj": 279
       }
     },
     {
@@ -778,16 +778,19 @@
       "groupLabel": "ของหวาน: โยเกิร์ต",
       "category": "dessert",
       "brand": "ดัชชี่",
-      "name": "โยเกิร์ตรสธรรมชาติ / วุ้นมะพร้าว 135 ก.",
+      "name": "โยเกิร์ตรสธรรมชาติ / วุ้นมะพร้าว 125 ก.",
       "unit": "1 ถ้วย",
       "baseAmount": 1,
       "kcal": 110,
       "prices": {
-        "lotus": 15,
-        "makro": 14,
-        "seven": 16,
-        "cj": 15
-      }
+        "lotus": 14,
+        "makro": 13.5,
+        "seven": 15,
+        "cj": 14
+      },
+      "variantFamily": "yogurt_dutchie",
+      "variantTitle": "ดัชชี่ โยเกิร์ต",
+      "sizeLabel": "ถ้วย 125 ก."
     },
     {
       "id": "yogurt_dutchie_pack4",
@@ -796,7 +799,7 @@
       "category": "dessert",
       "packType": "pack",
       "brand": "ดัชชี่",
-      "name": "โยเกิร์ต 135 ก. แพ็ก 4 ถ้วย",
+      "name": "โยเกิร์ต 125 ก. แพ็ก 4 ถ้วย",
       "unit": "1 แพ็ก (4 ถ้วย)",
       "baseAmount": 4,
       "kcal": 440,
@@ -804,8 +807,11 @@
         "lotus": 55,
         "makro": 52,
         "seven": 59,
-        "cj": 56
-      }
+        "cj": 55
+      },
+      "variantFamily": "yogurt_dutchie",
+      "variantTitle": "ดัชชี่ โยเกิร์ต",
+      "sizeLabel": "แพ็ก 4 ถ้วย"
     },
     {
       "id": "yogurt_meiji_bulgaria",
@@ -819,10 +825,13 @@
       "kcal": 90,
       "prices": {
         "lotus": 20,
-        "makro": 18.5,
+        "makro": 19,
         "seven": 22,
         "cj": 20
-      }
+      },
+      "variantFamily": "yogurt_meiji",
+      "variantTitle": "เมจิ บัลแกเรีย โยเกิร์ต",
+      "sizeLabel": "ถ้วย 110 ก."
     },
     {
       "id": "yogurt_meiji_pack4",
@@ -836,45 +845,30 @@
       "baseAmount": 4,
       "kcal": 360,
       "prices": {
-        "lotus": 76,
-        "makro": 72,
-        "seven": 82,
-        "cj": 76
-      }
+        "lotus": 80,
+        "makro": 78,
+        "seven": 85,
+        "cj": 80
+      },
+      "variantFamily": "yogurt_meiji",
+      "variantTitle": "เมจิ บัลแกเรีย โยเกิร์ต",
+      "sizeLabel": "แพ็ก 4 ถ้วย"
     },
     {
       "id": "grass_jelly_chakangrao",
       "group": "grass_jelly",
       "groupLabel": "ของหวาน: ขนมถ้วยเย็น",
       "category": "dessert",
-      "brand": "เฉาก๊วยชากังราว",
-      "name": "เฉาก๊วยพร้อมทานแบบถ้วย 180 ก.",
+      "brand": "ตราบางช้าง / เฉาก๊วยหนึบ",
+      "name": "เฉาก๊วยพร้อมทานแบบถ้วย/ซอง",
       "unit": "1 ถ้วย",
       "baseAmount": 1,
       "kcal": 120,
       "prices": {
-        "lotus": 14,
-        "makro": 12,
-        "seven": 15,
-        "cj": 13
-      }
-    },
-    {
-      "id": "grass_jelly_pack4",
-      "group": "grass_jelly",
-      "groupLabel": "ของหวาน: ขนมถ้วยเย็น",
-      "category": "dessert",
-      "packType": "pack",
-      "brand": "เฉาก๊วยชากังราว",
-      "name": "เฉาก๊วยพร้อมทาน 180 ก. แพ็ก 4 ถ้วย",
-      "unit": "1 แพ็ก (4 ถ้วย)",
-      "baseAmount": 4,
-      "kcal": 480,
-      "prices": {
-        "lotus": 52,
-        "makro": 46,
-        "seven": 56,
-        "cj": 50
+        "lotus": 13,
+        "makro": 11,
+        "seven": 12,
+        "cj": 12
       }
     },
     {
@@ -994,24 +988,50 @@
         "makro": 14.5,
         "seven": 17,
         "cj": 16
-      }
+      },
+      "variantFamily": "coke_zero",
+      "variantTitle": "โค้ก ซีโร่ (ไม่มีน้ำตาล)",
+      "sizeLabel": "กระป๋อง 325 มล."
     },
     {
-      "id": "drink_coke_zero_1250",
+      "id": "drink_coke_zero_1500",
       "group": "soda_drink",
       "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
       "category": "drink",
       "brand": "โค้ก ซีโร่",
-      "name": "น้ำอัดลมสูตรไม่มีน้ำตาล ขวดใหญ่ 1.25 ลิตร",
+      "name": "น้ำอัดลมสูตรไม่มีน้ำตาล ขวดใหญ่ 1.5 ลิตร",
       "unit": "1 ขวดใหญ่",
       "baseAmount": 1,
       "kcal": 0,
       "prices": {
-        "lotus": 32,
-        "makro": 29,
+        "lotus": 33,
+        "makro": 31,
         "seven": 35,
-        "cj": 32
-      }
+        "cj": 33
+      },
+      "variantFamily": "coke_zero",
+      "variantTitle": "โค้ก ซีโร่ (ไม่มีน้ำตาล)",
+      "sizeLabel": "ขวด 1.5 ลิตร"
+    },
+    {
+      "id": "drink_coke_zero_1950",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ซีโร่",
+      "name": "น้ำอัดลมสูตรไม่มีน้ำตาล ขวดจัมโบ้ 1.95 ลิตร",
+      "unit": "1 ขวดจัมโบ้",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 39,
+        "makro": 36,
+        "seven": 40,
+        "cj": 39
+      },
+      "variantFamily": "coke_zero",
+      "variantTitle": "โค้ก ซีโร่ (ไม่มีน้ำตาล)",
+      "sizeLabel": "ขวด 1.95 ลิตร"
     },
     {
       "id": "drink_coke_orig_325",
@@ -1028,24 +1048,70 @@
         "makro": 14.5,
         "seven": 17,
         "cj": 16
-      }
+      },
+      "variantFamily": "coke_orig",
+      "variantTitle": "โค้ก ออริจินัล",
+      "sizeLabel": "กระป๋อง 325 มล."
     },
     {
-      "id": "drink_coke_orig_1250",
+      "id": "drink_coke_orig_1500",
       "group": "soda_drink",
       "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
       "category": "drink",
       "brand": "โค้ก ออริจินัล",
-      "name": "น้ำอัดลมรสโคล่า ขวดใหญ่ 1.25 ลิตร",
+      "name": "น้ำอัดลมรสโคล่า ขวดใหญ่ 1.5 ลิตร",
       "unit": "1 ขวดใหญ่",
       "baseAmount": 1,
-      "kcal": 520,
+      "kcal": 630,
       "prices": {
-        "lotus": 32,
-        "makro": 29,
+        "lotus": 33,
+        "makro": 31,
         "seven": 35,
-        "cj": 32
-      }
+        "cj": 33
+      },
+      "variantFamily": "coke_orig",
+      "variantTitle": "โค้ก ออริจินัล",
+      "sizeLabel": "ขวด 1.5 ลิตร"
+    },
+    {
+      "id": "drink_coke_orig_1950",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า ขวดจัมโบ้ 1.95 ลิตร",
+      "unit": "1 ขวดจัมโบ้",
+      "baseAmount": 1,
+      "kcal": 820,
+      "prices": {
+        "lotus": 39,
+        "makro": 36,
+        "seven": 40,
+        "cj": 39
+      },
+      "variantFamily": "coke_orig",
+      "variantTitle": "โค้ก ออริจินัล",
+      "sizeLabel": "ขวด 1.95 ลิตร"
+    },
+    {
+      "id": "drink_coke_orig_2500",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า ขวดใหญ่พิเศษ 2.5 ลิตร",
+      "unit": "1 ขวด 2.5 ลิตร",
+      "baseAmount": 1,
+      "kcal": 1050,
+      "prices": {
+        "lotus": 46,
+        "makro": 44,
+        "seven": null,
+        "cj": 46
+      },
+      "variantFamily": "coke_orig",
+      "variantTitle": "โค้ก ออริจินัล",
+      "sizeLabel": "ขวด 2.5 ลิตร"
     },
     {
       "id": "drink_pepsi_max_345",
@@ -1062,7 +1128,10 @@
         "makro": 12.5,
         "seven": 15,
         "cj": 14
-      }
+      },
+      "variantFamily": "pepsi_max",
+      "variantTitle": "เป๊ปซี่ ไม่มีน้ำตาล",
+      "sizeLabel": "ขวด 345 มล."
     },
     {
       "id": "drink_pepsi_max_1450",
@@ -1076,10 +1145,33 @@
       "kcal": 0,
       "prices": {
         "lotus": 33,
-        "makro": 30,
+        "makro": 28,
         "seven": 36,
         "cj": 33
-      }
+      },
+      "variantFamily": "pepsi_max",
+      "variantTitle": "เป๊ปซี่ ไม่มีน้ำตาล",
+      "sizeLabel": "ขวด 1.45 ลิตร"
+    },
+    {
+      "id": "drink_pepsi_max_1950",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เป๊ปซี่",
+      "name": "เป๊ปซี่ ไม่มีน้ำตาล ขวดจัมโบ้ 1.95 ลิตร",
+      "unit": "1 ขวดจัมโบ้",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 37,
+        "makro": 35,
+        "seven": 40,
+        "cj": 37
+      },
+      "variantFamily": "pepsi_max",
+      "variantTitle": "เป๊ปซี่ ไม่มีน้ำตาล",
+      "sizeLabel": "ขวด 1.95 ลิตร"
     },
     {
       "id": "drink_pepsi_orig_345",
@@ -1096,7 +1188,30 @@
         "makro": 12.5,
         "seven": 15,
         "cj": 14
-      }
+      },
+      "variantFamily": "pepsi_orig",
+      "variantTitle": "เป๊ปซี่ ออริจินัล",
+      "sizeLabel": "ขวด 345 มล."
+    },
+    {
+      "id": "drink_pepsi_orig_1950",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เป๊ปซี่ ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า ขวดจัมโบ้ 1.95 ลิตร",
+      "unit": "1 ขวดจัมโบ้",
+      "baseAmount": 1,
+      "kcal": 800,
+      "prices": {
+        "lotus": 37,
+        "makro": 35,
+        "seven": 40,
+        "cj": 37
+      },
+      "variantFamily": "pepsi_orig",
+      "variantTitle": "เป๊ปซี่ ออริจินัล",
+      "sizeLabel": "ขวด 1.95 ลิตร"
     },
     {
       "id": "drink_est_cola_360",
@@ -1113,7 +1228,10 @@
         "makro": 10.5,
         "seven": 13,
         "cj": 12
-      }
+      },
+      "variantFamily": "est_cola",
+      "variantTitle": "เอส โคล่า",
+      "sizeLabel": "ขวด 360 มล."
     },
     {
       "id": "drink_est_cola_1600",
@@ -1126,11 +1244,14 @@
       "baseAmount": 1,
       "kcal": 600,
       "prices": {
-        "lotus": 32,
-        "makro": 29,
-        "seven": 35,
-        "cj": 32
-      }
+        "lotus": 28,
+        "makro": 23.5,
+        "seven": 27,
+        "cj": 28
+      },
+      "variantFamily": "est_cola",
+      "variantTitle": "เอส โคล่า",
+      "sizeLabel": "ขวด 1.6 ลิตร"
     },
     {
       "id": "drink_coke_zero_pack6",
@@ -1148,7 +1269,10 @@
         "makro": 84,
         "seven": 95,
         "cj": 89
-      }
+      },
+      "variantFamily": "coke_zero",
+      "variantTitle": "โค้ก ซีโร่ (ไม่มีน้ำตาล)",
+      "sizeLabel": "แพ็ก 6 กระป๋อง"
     },
     {
       "id": "drink_pepsi_max_pack6",
@@ -1166,7 +1290,10 @@
         "makro": 72,
         "seven": 84,
         "cj": 78
-      }
+      },
+      "variantFamily": "pepsi_max",
+      "variantTitle": "เป๊ปซี่ ไม่มีน้ำตาล",
+      "sizeLabel": "แพ็ก 6 ขวด"
     },
     {
       "id": "drink_est_cola_pack6",
@@ -1184,7 +1311,10 @@
         "makro": 60,
         "seven": 72,
         "cj": 66
-      }
+      },
+      "variantFamily": "est_cola",
+      "variantTitle": "เอส โคล่า",
+      "sizeLabel": "แพ็ก 6 ขวด"
     },
     {
       "id": "drink_oishi_greentea_350",
@@ -1192,16 +1322,19 @@
       "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
       "category": "drink",
       "brand": "โออิชิ กรีนที",
-      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว 350 มล.",
+      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว 380 มล.",
       "unit": "1 ขวด",
       "baseAmount": 1,
       "kcal": 90,
       "prices": {
-        "lotus": 15,
-        "makro": 13.5,
-        "seven": 16,
-        "cj": 15
-      }
+        "lotus": 20,
+        "makro": 17,
+        "seven": 20,
+        "cj": 19
+      },
+      "variantFamily": "oishi_tea",
+      "variantTitle": "โออิชิ กรีนที",
+      "sizeLabel": "380 มล. (น้ำผึ้งมะนาว)"
     },
     {
       "id": "drink_oishi_orig_500",
@@ -1218,7 +1351,10 @@
         "makro": 18,
         "seven": 20,
         "cj": 20
-      }
+      },
+      "variantFamily": "oishi_tea",
+      "variantTitle": "โออิชิ กรีนที",
+      "sizeLabel": "500 มล. (ต้นตำรับ)"
     },
     {
       "id": "drink_oishi_nosugar_500",
@@ -1235,7 +1371,10 @@
         "makro": 18,
         "seven": 20,
         "cj": 20
-      }
+      },
+      "variantFamily": "oishi_tea",
+      "variantTitle": "โออิชิ กรีนที",
+      "sizeLabel": "500 มล. (ไม่มีน้ำตาล)"
     },
     {
       "id": "drink_oishi_honeylemon_800",
@@ -1249,10 +1388,13 @@
       "kcal": 200,
       "prices": {
         "lotus": 28,
-        "makro": 25,
+        "makro": 23.5,
         "seven": 30,
         "cj": 28
-      }
+      },
+      "variantFamily": "oishi_tea",
+      "variantTitle": "โออิชิ กรีนที",
+      "sizeLabel": "ขวดใหญ่ 800 มล."
     },
     {
       "id": "drink_ichitan_greentea_420",
@@ -1265,11 +1407,14 @@
       "baseAmount": 1,
       "kcal": 110,
       "prices": {
-        "lotus": 18,
-        "makro": 16,
+        "lotus": 20,
+        "makro": 17,
         "seven": 20,
-        "cj": 18
-      }
+        "cj": 19
+      },
+      "variantFamily": "ichitan_tea",
+      "variantTitle": "อิชิตัน กรีนที",
+      "sizeLabel": "420 มล."
     },
     {
       "id": "drink_ichitan_honeylemon_840",
@@ -1286,7 +1431,10 @@
         "makro": 25,
         "seven": 30,
         "cj": 28
-      }
+      },
+      "variantFamily": "ichitan_tea",
+      "variantTitle": "อิชิตัน กรีนที",
+      "sizeLabel": "ขวดใหญ่ 840 มล."
     },
     {
       "id": "drink_ichitan_yenyen_400",
@@ -1316,10 +1464,10 @@
       "baseAmount": 1,
       "kcal": 0,
       "prices": {
-        "lotus": 28,
-        "makro": 25,
+        "lotus": 30,
+        "makro": 24,
         "seven": 30,
-        "cj": 28
+        "cj": 29
       }
     },
     {
@@ -1350,8 +1498,8 @@
       "baseAmount": 1,
       "kcal": 120,
       "prices": {
-        "lotus": 19,
-        "makro": 17,
+        "lotus": 20,
+        "makro": 17.5,
         "seven": 20,
         "cj": 19
       }
@@ -1371,7 +1519,10 @@
         "makro": 4.5,
         "seven": 6,
         "cj": 5
-      }
+      },
+      "variantFamily": "lactasoy",
+      "variantTitle": "แลคตาซอย นมถั่วเหลือง",
+      "sizeLabel": "125 มล."
     },
     {
       "id": "drink_lactasoy_300",
@@ -1388,7 +1539,10 @@
         "makro": 9,
         "seven": 10,
         "cj": 10
-      }
+      },
+      "variantFamily": "lactasoy",
+      "variantTitle": "แลคตาซอย นมถั่วเหลือง",
+      "sizeLabel": "300 มล."
     },
     {
       "id": "drink_lactasoy_500",
@@ -1405,7 +1559,30 @@
         "makro": 15.5,
         "seven": 18,
         "cj": 17
-      }
+      },
+      "variantFamily": "lactasoy",
+      "variantTitle": "แลคตาซอย นมถั่วเหลือง",
+      "sizeLabel": "500 มล."
+    },
+    {
+      "id": "drink_lactasoy_1000",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "แลคตาซอย",
+      "name": "นมถั่วเหลือง กล่องใหญ่ 1 ลิตร",
+      "unit": "1 กล่อง 1 ลิตร",
+      "baseAmount": 1,
+      "kcal": 560,
+      "prices": {
+        "lotus": 36,
+        "makro": 34,
+        "seven": null,
+        "cj": 36
+      },
+      "variantFamily": "lactasoy",
+      "variantTitle": "แลคตาซอย นมถั่วเหลือง",
+      "sizeLabel": "1 ลิตร"
     },
     {
       "id": "drink_oishi_nosugar_pack6",
@@ -1423,7 +1600,10 @@
         "makro": 102,
         "seven": 115,
         "cj": 109
-      }
+      },
+      "variantFamily": "oishi_tea",
+      "variantTitle": "โออิชิ กรีนที",
+      "sizeLabel": "แพ็ก 6 (500 มล.)"
     },
     {
       "id": "drink_ichitan_pack6",
@@ -1441,7 +1621,10 @@
         "makro": 92,
         "seven": 108,
         "cj": 99
-      }
+      },
+      "variantFamily": "ichitan_tea",
+      "variantTitle": "อิชิตัน กรีนที",
+      "sizeLabel": "แพ็ก 6 ขวด"
     },
     {
       "id": "drink_lactasoy_300_pack6",
@@ -1459,7 +1642,10 @@
         "makro": 52,
         "seven": 58,
         "cj": 55
-      }
+      },
+      "variantFamily": "lactasoy",
+      "variantTitle": "แลคตาซอย นมถั่วเหลือง",
+      "sizeLabel": "แพ็ก 6 (300 มล.)"
     },
     {
       "id": "noodle_mama_tomyum",
@@ -1476,7 +1662,10 @@
         "makro": 6.2,
         "seven": 7,
         "cj": 7
-      }
+      },
+      "variantFamily": "mama_classic",
+      "variantTitle": "มาม่า (ต้มยำกุ้ง / หมูสับ)",
+      "sizeLabel": "ซอง 55–60 ก."
     },
     {
       "id": "noodle_mama_cup_60",
@@ -1493,7 +1682,10 @@
         "makro": 13.5,
         "seven": 15,
         "cj": 15
-      }
+      },
+      "variantFamily": "mama_classic",
+      "variantTitle": "มาม่า (ต้มยำกุ้ง / หมูสับ)",
+      "sizeLabel": "ถ้วยคัพ 60 ก."
     },
     {
       "id": "noodle_mama_pack5",
@@ -1511,7 +1703,10 @@
         "makro": 30,
         "seven": 35,
         "cj": 33
-      }
+      },
+      "variantFamily": "mama_classic",
+      "variantTitle": "มาม่า (ต้มยำกุ้ง / หมูสับ)",
+      "sizeLabel": "แพ็ก 5 ซอง"
     },
     {
       "id": "noodle_mama_ok",
@@ -1528,7 +1723,10 @@
         "makro": 13.5,
         "seven": 15,
         "cj": 15
-      }
+      },
+      "variantFamily": "mama_ok",
+      "variantTitle": "มาม่า OK (ออเรียนทัลคิตเชน)",
+      "sizeLabel": "ซอง 85 ก."
     },
     {
       "id": "noodle_mama_ok_pack4",
@@ -1542,11 +1740,14 @@
       "baseAmount": 4,
       "kcal": 1520,
       "prices": {
-        "lotus": 56,
-        "makro": 52,
-        "seven": 59,
-        "cj": 56
-      }
+        "lotus": 59,
+        "makro": 56,
+        "seven": 62,
+        "cj": 59
+      },
+      "variantFamily": "mama_ok",
+      "variantTitle": "มาม่า OK (ออเรียนทัลคิตเชน)",
+      "sizeLabel": "แพ็ก 4 ซอง"
     },
     {
       "id": "noodle_waiwai_original",
@@ -1563,7 +1764,10 @@
         "makro": 6.2,
         "seven": 7,
         "cj": 7
-      }
+      },
+      "variantFamily": "waiwai",
+      "variantTitle": "ไวไว (ปรุงสำเร็จ / หมูสับ)",
+      "sizeLabel": "ซอง 60 ก."
     },
     {
       "id": "noodle_waiwai_pack5",
@@ -1581,7 +1785,10 @@
         "makro": 30,
         "seven": 35,
         "cj": 33
-      }
+      },
+      "variantFamily": "waiwai",
+      "variantTitle": "ไวไว (ปรุงสำเร็จ / หมูสับ)",
+      "sizeLabel": "แพ็ก 5 ซอง"
     },
     {
       "id": "noodle_yumyum_tomyum",
@@ -1589,7 +1796,7 @@
       "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
       "category": "noodle",
       "brand": "ยำยำ จัมโบ้",
-      "name": "รสต้มยำกุ้ง / หมูสับ 67 ก.",
+      "name": "รสต้มยำกุ้ง / หมูสับ 63 ก.",
       "unit": "1 ซอง",
       "baseAmount": 1,
       "kcal": 310,
@@ -1598,7 +1805,10 @@
         "makro": 6.3,
         "seven": 7,
         "cj": 7
-      }
+      },
+      "variantFamily": "yumyum",
+      "variantTitle": "ยำยำ จัมโบ้",
+      "sizeLabel": "ซอง 63 ก."
     },
     {
       "id": "noodle_yumyum_pack5",
@@ -1616,7 +1826,10 @@
         "makro": 30.5,
         "seven": 35,
         "cj": 33
-      }
+      },
+      "variantFamily": "yumyum",
+      "variantTitle": "ยำยำ จัมโบ้",
+      "sizeLabel": "แพ็ก 5 ซอง"
     },
     {
       "id": "noodle_nissin_cup",

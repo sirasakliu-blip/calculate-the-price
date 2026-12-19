@@ -228,15 +228,19 @@ function getCalendarMonthInfo(nowDate) {
     const monthIndex = d.getMonth();
     const today = d.getDate();
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const firstWeekday = new Date(year, monthIndex, 1).getDay(); // 0=Sun..6=Sat
     const remainingDays = Math.max(1, daysInMonth - today + 1);
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
     return {
         year,
         thaiYear: year + 543,
         monthIndex,
+        monthKey,
         monthName: THAI_MONTHS[monthIndex],
         monthShort: THAI_MONTHS_SHORT[monthIndex],
         today,
         daysInMonth,
+        firstWeekday,
         remainingDays,
         todayLabel: `${today} ${THAI_MONTHS_SHORT[monthIndex]} ${year + 543}`,
         endOfMonthLabel: `${daysInMonth} ${THAI_MONTHS_SHORT[monthIndex]}`
@@ -763,7 +767,21 @@ function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selec
 function computeEatingOutPlan(state, budgetResult, nowDate) {
     const cal = (budgetResult && budgetResult.cal) ? budgetResult.cal : getCalendarMonthInfo(nowDate);
     const monthScope = state.monthScope === 'full' ? 'full' : 'remaining';
-    const monthDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+    const activeStartDay = monthScope === 'full' ? 1 : cal.today;
+    const totalActiveDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+
+    // นับจำนวนวันที่ผู้ใช้ติ๊ก "กินตามร้าน" บนปฏิทินจริง (ถ้ายังไม่เคยปรับ ให้เริ่มต้นเป็นทุกวันในช่วงที่เลือก)
+    let eatOutDaysCount = totalActiveDays;
+    if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
+        const validSet = new Set(
+            state.eatOutDates
+                .map(Number)
+                .filter(d => Number.isInteger(d) && d >= activeStartDay && d <= cal.daysInMonth)
+        );
+        eatOutDaysCount = validSet.size;
+    }
+    const cookDaysCount = Math.max(0, totalActiveDays - eatOutDaysCount);
+    const monthDays = eatOutDaysCount;
     const mealsPerDay = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 5, 3);
     const mealPrice = clampNum(state.eatMealPrice, 15, 500, 45);
     const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
@@ -777,8 +795,8 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const dailyMealCost = mealsPerDay * mealPrice;
     const dailyEggCost = eggCountPerDay * eggPrice;
     const dailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
-    const weeklyTotal = dailyTotal * Math.min(7, monthDays);
-    const monthlyTotal = dailyTotal * monthDays;
+    const weeklyTotal = dailyTotal * Math.min(7, eatOutDaysCount);
+    const monthlyTotal = dailyTotal * eatOutDaysCount;
 
     const hasBudget = Boolean(budgetResult && budgetResult.hasBudget);
     const monthlyBudget = hasBudget ? budgetResult.monthlyBudget : 0;
@@ -857,6 +875,9 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     return {
         cal,
         monthScope,
+        totalActiveDays,
+        eatOutDaysCount,
+        cookDaysCount,
         monthDays,
         mealsPerDay,
         mealPrice,

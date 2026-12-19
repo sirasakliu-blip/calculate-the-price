@@ -20,12 +20,16 @@ const DEFAULT_STATE = {
     targetWeight: null,
     pace: 'standard',
     planMode: 'cook',
+    combineModes: true,
     planPeriod: 'week',
     eatMealPrice: 45,
     eatMealsPerDay: 3,
     eatEggPrice: 10,
     eatEggFreq: 'none',
     eatDrinkPerDay: 0,
+    eatOutDates: [],
+    eatOutCalendarMonthKey: '',
+    eatOutCalendarTouched: false,
     storeMode: 'multi',
     selectedStores: ['lotus', 'makro', 'seven', 'cj'],
     selectedProteins: [],
@@ -116,12 +120,18 @@ function sanitizeState(raw) {
         targetWeight: parseOptionalNum(merged.targetWeight, 25, 250),
         pace: validPaces.includes(merged.pace) ? merged.pace : 'standard',
         planMode: merged.planMode === 'eatout' ? 'eatout' : 'cook',
+        combineModes: merged.combineModes !== false,
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
         eatMealPrice: clampNum(merged.eatMealPrice, 15, 500, DEFAULT_STATE.eatMealPrice),
         eatMealsPerDay: clampNum(merged.eatMealsPerDay, 1, 5, DEFAULT_STATE.eatMealsPerDay),
         eatEggPrice: clampNum(merged.eatEggPrice, 0, 100, DEFAULT_STATE.eatEggPrice),
         eatEggFreq: ['none', 'one', 'two', 'all'].includes(merged.eatEggFreq) ? merged.eatEggFreq : 'none',
         eatDrinkPerDay: clampNum(merged.eatDrinkPerDay, 0, 500, 0),
+        eatOutDates: Array.isArray(merged.eatOutDates)
+            ? [...new Set(merged.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 31))].sort((a, b) => a - b)
+            : [],
+        eatOutCalendarMonthKey: typeof merged.eatOutCalendarMonthKey === 'string' ? merged.eatOutCalendarMonthKey : '',
+        eatOutCalendarTouched: Boolean(merged.eatOutCalendarTouched),
         storeMode,
         selectedStores: cleanStores,
         selectedProteins: cleanProteins,
@@ -195,6 +205,8 @@ function syncInputs() {
     if (eatEggPriceEl) eatEggPriceEl.value = state.eatEggPrice;
     const eatDrinkEl = document.getElementById('in-eat-drink');
     if (eatDrinkEl) eatDrinkEl.value = state.eatDrinkPerDay > 0 ? state.eatDrinkPerDay : '';
+    const combineEl = document.getElementById('in-combine-modes');
+    if (combineEl) combineEl.checked = state.combineModes !== false;
     updateTargetWeightVisibility();
     setPlanMode(state.planMode, false);
     setPlanPeriod(state.planPeriod, false);
@@ -918,6 +930,8 @@ function calculateAll() {
         monthlyBudget: result.monthlyBudget,
         weeklyBudget: result.weeklyBudget,
         dailyBudget: result.dailyBudget,
+        targetKcal: result.targetKcal,
+        proteinG: result.proteinG,
         dailyCost: shopping.dailyCost,
         periodCheckoutCost: shopping.periodCheckoutCost,
         periodDays,
@@ -956,12 +970,463 @@ function calculateAll() {
     }
 }
 
+let lastSummaryText = '';
+
+function getSelectedEatOutDateSet(cal) {
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
+    if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
+        return new Set(state.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= startDay && d <= cal.daysInMonth));
+    }
+    const all = new Set();
+    for (let d = startDay; d <= cal.daysInMonth; d++) all.add(d);
+    return all;
+}
+
+function toggleEatOutDay(dayNum) {
+    const cal = getCalendarMonthInfo();
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
+    const d = Number(dayNum);
+    if (!Number.isInteger(d) || d < startDay || d > cal.daysInMonth) return;
+
+    const currentSet = getSelectedEatOutDateSet(cal);
+    if (currentSet.has(d)) {
+        currentSet.delete(d);
+    } else {
+        currentSet.add(d);
+    }
+    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
+    state.eatOutCalendarMonthKey = cal.monthKey;
+    state.eatOutCalendarTouched = true;
+    saveState();
+    renderShoppingList();
+}
+
+function applyEatOutCalendarPreset(preset) {
+    const cal = getCalendarMonthInfo();
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
+    const next = [];
+    for (let d = startDay; d <= cal.daysInMonth; d++) {
+        const dow = new Date(cal.year, cal.monthIndex, d).getDay(); // 0=Sun, 6=Sat
+        if (preset === 'all') next.push(d);
+        else if (preset === 'weekdays' && dow >= 1 && dow <= 5) next.push(d);
+        else if (preset === 'weekends' && (dow === 0 || dow === 6)) next.push(d);
+    }
+    state.eatOutDates = next;
+    state.eatOutCalendarMonthKey = cal.monthKey;
+    state.eatOutCalendarTouched = true;
+    saveState();
+    renderShoppingList();
+}
+
+function renderEatOutCalendar(eo) {
+    const grid = document.getElementById('eat-cal-grid');
+    if (!grid) return;
+    const cal = eo.cal;
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
+    const selectedSet = getSelectedEatOutDateSet(cal);
+
+    const titleEl = document.getElementById('eat-cal-title');
+    if (titleEl) {
+        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกวันที่เพื่อติ๊กกินตามร้าน)`;
+    }
+    const counterEl = document.getElementById('eat-cal-counter');
+    if (counterEl) {
+        counterEl.textContent = `กินตามร้าน ${eo.eatOutDaysCount} วัน · ทำกินเอง ${eo.cookDaysCount} วัน (จากทั้งหมด ${eo.totalActiveDays} วัน)`;
+    }
+
+    let html = '';
+    for (let i = 0; i < cal.firstWeekday; i++) {
+        html += '<div></div>';
+    }
+    for (let d = 1; d <= cal.daysInMonth; d++) {
+        const isPast = d < startDay;
+        const isToday = d === cal.today;
+        const isEatOut = !isPast && selectedSet.has(d);
+        if (isPast) {
+            html += `<div class="py-1.5 px-1 rounded-md border border-line/50 bg-canvas text-center opacity-40 select-none">
+                <div class="text-xs font-medium text-muted tabular">${d}</div>
+                <div class="text-[9px] text-muted">ผ่านแล้ว</div>
+            </div>`;
+        } else {
+            const cls = isEatOut
+                ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
+                : 'border-line bg-surface text-ink hover:border-brandBorder';
+            const todayRing = isToday ? ' ring-1 ring-brand' : '';
+            html += `<button type="button" id="cal-day-${d}" onclick="toggleEatOutDay(${d})" class="py-1.5 px-1 rounded-md border ${cls}${todayRing} text-center transition">
+                <div class="text-xs tabular">${d}${isToday ? '<span class="text-[9px] font-normal ml-0.5">วันนี้</span>' : ''}</div>
+                <div class="text-[9px] leading-tight mt-0.5">${isEatOut ? 'กินร้าน' : 'ทำเอง'}</div>
+            </button>`;
+        }
+    }
+    grid.innerHTML = html;
+}
+
+function onCombineModesToggle() {
+    const el = document.getElementById('in-combine-modes');
+    state.combineModes = el ? Boolean(el.checked) : true;
+    saveState();
+    renderShoppingList();
+}
+
+function copyPlanSummary() {
+    if (!lastSummaryText) return;
+    const btn = document.getElementById('summary-copy-btn');
+    const setCopied = () => {
+        if (!btn) return;
+        btn.textContent = 'คัดลอกแล้ว';
+        setTimeout(() => { btn.textContent = 'คัดลอกสรุป'; }, 1800);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(lastSummaryText).then(setCopied).catch(() => {});
+    } else {
+        setCopied();
+    }
+}
+
+function buildSurvivalAndSavingsAdvice({ hasBudget, activeDays, foodBudget, totalPlanCost, dailyBudget, savings, isCombined }) {
+    if (!hasBudget) return [];
+    const advice = [];
+    const diff = foodBudget - totalPlanCost;
+    const comfortableDaily = 110; // เกณฑ์กินดีอยู่ดีไม่ฝืนเกินไปในไทย (ครบโปรตีน สลับเมนูได้)
+    const comfortableTotal = Math.max(totalPlanCost, comfortableDaily * activeDays);
+    const currentSavings = Number(savings) > 0 ? Number(savings) : 0;
+
+    if (diff < 0) {
+        const deficit = Math.ceil(Math.abs(diff));
+        const comfortNeed = Math.ceil(Math.max(deficit, comfortableTotal - foodBudget));
+
+        if (currentSavings > 0) {
+            if (currentSavings >= comfortNeed && comfortNeed > deficit) {
+                advice.push(
+                    `ปรับเงินเก็บเพื่อไม่ให้ฝืน: ตอนนี้ตั้งเงินเก็บไว้ ${formatMoney(currentSavings)} แต่งบอาหารขาดอยู่ ${formatMoney(deficit)} — ลดเงินเก็บลงขั้นต่ำ ${formatMoney(deficit)} (เหลือเก็บ ${formatMoney(currentSavings - deficit)}) เพื่อให้พอดีแผนนี้ หรือลดลง ${formatMoney(comfortNeed)} (เหลือเก็บ ${formatMoney(currentSavings - comfortNeed)}) เพื่อให้งบอยู่ที่ ~${comfortableDaily} ฿/วัน กินดีอยู่ดีไม่เครียด`
+                );
+            } else if (currentSavings >= deficit) {
+                advice.push(
+                    `ปรับเงินเก็บให้พออยู่รอด: ตอนนี้ตั้งเงินเก็บไว้ ${formatMoney(currentSavings)} แต่งบอาหารขาดอยู่ ${formatMoney(deficit)} — แนะนำลดเงินเก็บลงมา ${formatMoney(deficit)} (เหลือเก็บ ${formatMoney(currentSavings - deficit)}) จะทำให้แผนนี้พอดีงบและอยู่รอดได้จริงโดยไม่ฝืน`
+                );
+            } else {
+                const stillShort = deficit - currentSavings;
+                advice.push(
+                    `ปรับเงินเก็บชั่วคราว: แม้จะลดเงินเก็บทั้งหมด ${formatMoney(currentSavings)} ลงเป็น 0 ฿ งบก็ยังขาดอีก ${formatMoney(stillShort)} — แนะนำพักการเก็บเงินชั่วคราวและลดค่าอาหารลงให้ได้วันละ ~${Math.ceil(stillShort / activeDays)} ฿`
+                );
+            }
+        } else {
+            advice.push(
+                `งบอาหารขาดอยู่ ${formatMoney(deficit)} (ยังไม่ได้ตั้งเงินเก็บให้ลดได้) — จำเป็นต้องลดค่าอาหารลงเฉลี่ยวันละ ~${Math.ceil(deficit / activeDays)} ฿ หรือหารายได้เสริม/ลดค่าใช้จ่ายคงที่`
+            );
+        }
+
+        if (isCombined) {
+            advice.push('วิธีคุมให้อยู่ในวงเงิน: หากทำกินเองอยู่แล้ว ให้ลดจำนวนมื้อซื้อข้าวกินตามร้านลงเหลือเฉพาะมื้อที่จำเป็น (เช่น มื้อกลางวันวันทำงาน) หรือเลือกจานธรรมดา 40–45 ฿ งดเพิ่มไข่ในวันปกติ');
+        } else if (state.planMode === 'eatout') {
+            advice.push('วิธีอยู่รอดในวงเงินเดิม: ปรับลดราคาต่อจานเป็นธรรมดา 40–45 ฿ ลดความถี่การเพิ่มไข่ หรือสลับหุงข้าว+ไข่ไก่ทำกินเองในมื้อเย็นจะช่วยประหยัดได้วันละ 30–60 ฿');
+        } else {
+            advice.push('วิธีอยู่รอดในวงเงินเดิม: เน้นวัตถุดิบโปรตีนคุ้มราคา เช่น อกไก่ ไข่ไก่ยกแผง ปลากระป๋อง และข้าวสารยกถุง (ของแห้ง/ไข่ยกแผงที่ซื้อรอบนี้สามารถเก็บกินต่อสัปดาห์หน้าได้)');
+        }
+    } else if (dailyBudget < 100 && currentSavings > 0) {
+        const extraForComfort = Math.min(currentSavings, Math.ceil((comfortableDaily * activeDays) - foodBudget));
+        advice.push(
+            `คำแนะนำเพื่อกินดีอยู่ดีไม่ฝืนเกินไป: แผนนี้พออยู่รอดได้ แต่งบเฉลี่ย ${Math.round(dailyBudget)} ฿/วัน ค่อนข้างตึง หากรู้สึกเบื่อหรือฝืนเกินไป แนะนำลดเงินเก็บลงมาอีกประมาณ ${formatMoney(extraForComfort)} (จาก ${formatMoney(currentSavings)} เหลือ ${formatMoney(currentSavings - extraForComfort)}) เพื่อเพิ่มงบอาหารเป็น ~${comfortableDaily} ฿/วัน จะช่วยให้กินครบหมู่และคุมแผนได้ต่อเนื่องระยะยาว`
+        );
+        advice.push('วิธีประคองงบให้สบายขึ้น: ซื้อของสดรอบละ 7 วันเพื่อไม่ให้เน่าเสีย และกันเงินคงเหลือไว้สำหรับมื้ออร่อยสลับแก้เบื่อสัปดาห์ละ 1–2 มื้อ');
+    } else {
+        const dailyCap = totalPlanCost > 0 ? Math.round(totalPlanCost / activeDays) : Math.round(dailyBudget);
+        advice.push(
+            `สัดส่วนเงินเก็บและค่าอาหารสมดุลดีมาก: เงินเก็บ ${formatMoney(currentSavings)} ไม่ตึงจนเกินไป และยังมีงบค่าอาหารเฉลี่ย ${Math.round(dailyBudget)} ฿/วัน เพียงพอให้กินดีอยู่ดีครบหมู่`
+        );
+        advice.push(
+            `วิธีรักษาวินัยให้รอดครบ ${activeDays} วัน: คุมค่าใช้จ่ายอาหารให้อยู่ราว ${dailyCap} ฿/วัน และกันเงินเหลือสุทธิ +${formatMoney(diff)} ไว้เป็นงบสำรองฉุกเฉินหรือเก็บออมเพิ่มปลายเดือน`
+        );
+    }
+
+    return advice;
+}
+
+function renderPlanSummary(ctx) {
+    const titleEl = document.getElementById('summary-title');
+    const subEl = document.getElementById('summary-subtitle');
+    const badgeEl = document.getElementById('summary-status-badge');
+    const stripEl = document.getElementById('summary-money-strip');
+    const bulletsEl = document.getElementById('summary-bullets');
+    if (!titleEl || !bulletsEl) return;
+
+    const cal = getCalendarMonthInfo();
+    const activeDays = state.monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+    const rangeLabel = state.monthScope === 'full'
+        ? `เต็มเดือน${cal.monthName} (${cal.daysInMonth} วัน)`
+        : `${cal.today}–${cal.endOfMonthLabel} (เหลือ ${cal.remainingDays} วัน)`;
+    const combineOn = state.combineModes !== false;
+    const modeLabel = combineOn
+        ? 'รวมวงเงิน ทำกินเอง + กินตามร้าน'
+        : (state.planMode === 'eatout' ? 'เฉพาะโหมดซื้อข้าวกินตามร้าน' : 'เฉพาะโหมดซื้อวัตถุดิบทำกินเอง');
+
+    titleEl.textContent = `สรุปแผนภาพรวมของคุณ (${modeLabel})`;
+    subEl.textContent = `อ้างอิงปฏิทินจริง: วันนี้ ${cal.todayLabel} · ช่วงคำนวณ ${rangeLabel}`;
+
+    const bullets = [];
+    let badgeText = 'รอข้อมูล';
+    let badgeClass = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
+
+    // คำนวณยอดทั้ง 2 โหมดในช่วงวันจริงเดียวกัน (activeDays) เมื่อเปิดโหมดรวมวงเงิน
+    const eoLive = ctx.eo || computeEatingOutPlan(state, lastCalc);
+    renderEatOutCalendar(eoLive);
+    const hasCookSelection = Boolean(lastCalc.hasNutrition && lastCalc.plan && !lastCalc.emptySelection && lastCalc.plan.length > 0);
+    const cookDaysToCalc = state.eatOutCalendarTouched ? eoLive.cookDaysCount : activeDays;
+    let cookCostActiveDays = 0;
+    let cookStoresList = '';
+    if (hasCookSelection && cookDaysToCalc > 0) {
+        const cookPeriodPlan = lastCalc.periodDays === cookDaysToCalc
+            ? { periodCheckoutCost: lastCalc.periodCheckoutCost, plan: lastCalc.plan }
+            : computeShoppingPlan(computeBudgetAndNutrition(state), priceData, getActiveStoresParam(), state.selectedProteins, state.selectedExtras, cookDaysToCalc);
+        if (cookPeriodPlan && !cookPeriodPlan.emptySelection) {
+            cookCostActiveDays = cookPeriodPlan.periodCheckoutCost || 0;
+            cookStoresList = [...new Set((cookPeriodPlan.plan || []).map(i => i.store))].join(', ');
+        }
+    }
+
+    let treatTotalActive = 0;
+    let treatCountActive = 0;
+    const activeStoresForSum = getActiveStoresParam();
+    getDessertItems().forEach(item => {
+        const q = Number(state.dessertPicks[item.id]) || 0;
+        if (q > 0) {
+            const best = getEffectiveStorePrice(item, activeStoresForSum);
+            if (best) {
+                treatTotalActive += best.price * q;
+                treatCountActive += q;
+            }
+        }
+    });
+
+    if (combineOn) {
+        const fuelVal = lastCalc.monthlyFuel || 0;
+        const eatOutCost = eoLive.monthlyTotal;
+        const cookWithTreats = cookCostActiveDays + (hasCookSelection ? treatTotalActive : 0);
+        const combinedTotal = cookWithTreats + eatOutCost;
+        const combinedDiff = eoLive.monthlyBudget - combinedTotal;
+
+        stripEl.classList.remove('hidden');
+        document.getElementById('sum-food-budget').textContent = eoLive.hasBudget ? formatMoney(eoLive.monthlyBudget) : '-';
+        document.getElementById('sum-fuel-cost').textContent = fuelVal > 0 ? formatMoney(fuelVal) : '0 ฿';
+        document.getElementById('sum-plan-cost-label').textContent = `ยอดรวมทั้งหมด (${activeDays} วัน)`;
+        document.getElementById('sum-plan-cost').textContent = formatMoney(combinedTotal);
+
+        const netBox = document.getElementById('sum-net-box');
+        const netLabel = document.getElementById('sum-net-label');
+        const netVal = document.getElementById('sum-net-val');
+
+        if (!eoLive.hasBudget) {
+            badgeText = 'รอกรอกงบ';
+            netBox.className = 'border border-line rounded-md p-2.5 bg-canvas';
+            netLabel.className = 'text-[11px] text-muted';
+            netLabel.textContent = 'เงินคงเหลือสุทธิ';
+            netVal.className = 'text-sm font-bold text-muted tabular mt-0.5';
+            netVal.textContent = '-';
+            bullets.push('ยังไม่ได้กรอกรายรับ — กลับไปแท็บ "คำนวณงบ & เป้าหมาย" เพื่อกรอกรายรับ ค่าใช้จ่ายคงที่ และค่าน้ำมัน เพื่อดูว่ายอดรวมทั้ง 2 โหมดอยู่ในวงเงินหรือไม่');
+        } else if (combinedDiff >= 0) {
+            badgeText = combinedDiff >= 300 ? 'อยู่ในวงเงิน · อยู่รอดสบาย' : 'อยู่ในวงเงิน · พอดีงบ';
+            badgeClass = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+            netBox.className = 'border border-brandBorder rounded-md p-2.5 bg-brandSoft';
+            netLabel.className = 'text-[11px] text-brand font-medium';
+            netLabel.textContent = 'เงินคงเหลือสุทธิ';
+            netVal.className = 'text-sm font-bold text-brandHover tabular mt-0.5';
+            netVal.textContent = '+' + formatMoney(combinedDiff);
+            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eoLive.monthlyBudget)} สำหรับ ${activeDays} วัน (เฉลี่ย ${Math.round(eoLive.dailyBudget)} ฿/วัน${fuelVal > 0 ? ` · หักค่าน้ำมันแล้ว ~${formatMoney(fuelVal)}` : ''})`);
+            bullets.push(`สรุปผล: ยอดรวมทั้งหมด ${formatMoney(combinedTotal)} อยู่ในวงเงิน และเหลือเงินสุทธิ ${formatMoney(combinedDiff)}`);
+        } else {
+            badgeText = 'เกินวงเงิน';
+            badgeClass = 'text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 px-2.5 py-0.5 rounded-full';
+            netBox.className = 'border border-amber-300 rounded-md p-2.5 bg-amber-50/40';
+            netLabel.className = 'text-[11px] text-amber-700 font-medium';
+            netLabel.textContent = 'เกินวงเงินอยู่';
+            netVal.className = 'text-sm font-bold text-amber-700 tabular mt-0.5';
+            netVal.textContent = formatMoney(combinedDiff);
+            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eoLive.monthlyBudget)} แต่ยอดรวมทั้ง 2 โหมดอยู่ที่ ${formatMoney(combinedTotal)} (เกินวงเงิน ${formatMoney(Math.abs(combinedDiff))}) — แนะนำปรับลดจำนวนมื้อกินตามร้าน หรือเอาติ๊ก "รวมยอดทำกินเอง + กินตามร้าน" ออกหากต้องการดูแยกทีละโหมด`);
+        }
+
+        const cookBreakdown = hasCookSelection && cookDaysToCalc > 0
+            ? `ทำกินเอง ${cookDaysToCalc} วัน = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
+            : (cookDaysToCalc === 0 ? 'ทำกินเอง 0 วัน (0 ฿)' : 'ทำกินเอง 0 ฿ (ยังไม่ได้เลือกวัตถุดิบ)');
+        const eggText = eoLive.eggCountPerDay > 0 ? ` + ไข่ ${eoLive.eggCountPerDay} ฟอง` : '';
+        const eatBreakdown = `กินตามร้าน ${eoLive.eatOutDaysCount} วัน = ${formatMoney(eatOutCost)} (${eoLive.mealsPerDay} มื้อ × ${eoLive.mealPrice} ฿${eggText})`;
+        bullets.push(`รายละเอียดยอดรวม (${activeDays} วัน): ${cookBreakdown} + ${eatBreakdown} = รวม ${formatMoney(combinedTotal)}`);
+        if (lastCalc.hasNutrition && lastCalc.targetKcal) {
+            bullets.push(`เป้าหมายร่างกายของคุณ: ~${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal/วัน · โปรตีน ${lastCalc.proteinG} g/วัน`);
+        }
+    } else if (ctx.mode === 'eatout') {
+        const eo = ctx.eo;
+        const fuelVal = lastCalc.monthlyFuel || 0;
+        stripEl.classList.remove('hidden');
+        document.getElementById('sum-food-budget').textContent = eo.hasBudget ? formatMoney(eo.monthlyBudget) : '-';
+        document.getElementById('sum-fuel-cost').textContent = fuelVal > 0 ? formatMoney(fuelVal) : '0 ฿';
+        document.getElementById('sum-plan-cost-label').textContent = `ค่าข้าวตามร้าน (${eo.monthDays} วัน)`;
+        document.getElementById('sum-plan-cost').textContent = formatMoney(eo.monthlyTotal);
+
+        const netBox = document.getElementById('sum-net-box');
+        const netLabel = document.getElementById('sum-net-label');
+        const netVal = document.getElementById('sum-net-val');
+
+        if (!eo.hasBudget) {
+            badgeText = 'รอกรอกงบ';
+            netBox.className = 'border border-line rounded-md p-2.5 bg-canvas';
+            netLabel.className = 'text-[11px] text-muted';
+            netLabel.textContent = 'เงินคงเหลือสุทธิ';
+            netVal.className = 'text-sm font-bold text-muted tabular mt-0.5';
+            netVal.textContent = '-';
+            bullets.push('ยังไม่ได้กรอกรายรับ — กลับไปแท็บ "คำนวณงบ & เป้าหมาย" เพื่อกรอกรายรับ ค่าใช้จ่ายคงที่ และค่าน้ำมัน ระบบจะสรุปว่าอยู่รอดครบเดือนไหมทันที');
+        } else if (eo.monthlyDiff >= 0) {
+            badgeText = eo.monthlyDiff >= 300 ? 'ผ่านเกณฑ์ · อยู่รอดสบาย' : 'ผ่านเกณฑ์ · พอดีงบ';
+            badgeClass = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+            netBox.className = 'border border-brandBorder rounded-md p-2.5 bg-brandSoft';
+            netLabel.className = 'text-[11px] text-brand font-medium';
+            netLabel.textContent = 'เงินคงเหลือสุทธิ';
+            netVal.className = 'text-sm font-bold text-brandHover tabular mt-0.5';
+            netVal.textContent = '+' + formatMoney(eo.monthlyDiff);
+            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eo.monthlyBudget)} สำหรับ ${eo.monthDays} วัน (เฉลี่ย ${Math.round(eo.dailyBudget)} ฿/วัน${fuelVal > 0 ? ` · หักค่าน้ำมันแล้ว ~${formatMoney(fuelVal)}` : ''})`);
+            bullets.push(`สรุปผล: อยู่รอดครบ ${eo.monthDays} วัน และเหลือเงินเก็บเพิ่มอีก ${formatMoney(eo.monthlyDiff)}`);
+        } else {
+            badgeText = 'เกินงบประมาณ';
+            badgeClass = 'text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 px-2.5 py-0.5 rounded-full';
+            netBox.className = 'border border-amber-300 rounded-md p-2.5 bg-amber-50/40';
+            netLabel.className = 'text-[11px] text-amber-700 font-medium';
+            netLabel.textContent = 'ขาดงบประมาณ';
+            netVal.className = 'text-sm font-bold text-amber-700 tabular mt-0.5';
+            netVal.textContent = formatMoney(eo.monthlyDiff);
+            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eo.monthlyBudget)} แต่ค่าข้าวรวม ${formatMoney(eo.monthlyTotal)} (เกินงบ ${formatMoney(Math.abs(eo.monthlyDiff))})`);
+            if (eo.smartMixHint) bullets.push(eo.smartMixHint);
+        }
+
+        const eggText = eo.eggCountPerDay > 0 ? ` + ไข่ ${eo.eggCountPerDay} ฟอง (${eo.eggPrice * eo.eggCountPerDay} ฿)` : ' (ไม่เพิ่มไข่)';
+        const drinkText = eo.drinkPerDay > 0 ? ` + น้ำ ${eo.drinkPerDay} ฿` : '';
+        bullets.push(`สิ่งที่ต้องคุมทุกวัน: กินวันละ ${eo.mealsPerDay} มื้อ จานละ ${eo.mealPrice} ฿${eggText}${drinkText} = ไม่เกิน ${Math.round(eo.dailyTotal)} ฿/วัน`);
+        if (lastCalc.hasNutrition && lastCalc.targetKcal) {
+            bullets.push(`เทียบเป้าหุ่นของคุณ: แผนข้าวร้านได้ ~${eo.estDailyKcal.toLocaleString('th-TH')} kcal / โปรตีน ~${eo.estDailyProtein} g (เป้าของคุณ ${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal / โปรตีน ${lastCalc.proteinG} g)`);
+        }
+    } else {
+        const fuelVal = lastCalc.monthlyFuel || 0;
+        const hasPlan = Boolean(lastCalc.hasNutrition && lastCalc.plan && !lastCalc.emptySelection && lastCalc.plan.length > 0);
+        const treatTotal = ctx.treatTotal || 0;
+        const treatCount = ctx.treatCount || 0;
+        const budgetTotal = ctx.budgetTotal || 0;
+        const foodCost = ctx.costTotal || 0;
+        const grandCost = foodCost + treatTotal;
+        const netLeft = budgetTotal - grandCost;
+        const periodLabel = ctx.labelText || '';
+
+        if (lastCalc.hasBudget || hasPlan) {
+            stripEl.classList.remove('hidden');
+            document.getElementById('sum-food-budget').textContent = lastCalc.hasBudget ? formatMoney(budgetTotal) : '-';
+            document.getElementById('sum-fuel-cost').textContent = fuelVal > 0 ? `${formatMoney(fuelVal)} (${activeDays} วัน)` : '0 ฿';
+            document.getElementById('sum-plan-cost-label').textContent = `ยอดจ่ายจริง (${periodLabel})`;
+            document.getElementById('sum-plan-cost').textContent = hasPlan ? formatMoney(grandCost) : '-';
+
+            const netBox = document.getElementById('sum-net-box');
+            const netLabel = document.getElementById('sum-net-label');
+            const netVal = document.getElementById('sum-net-val');
+
+            if (!lastCalc.hasBudget || !hasPlan) {
+                netBox.className = 'border border-line rounded-md p-2.5 bg-canvas';
+                netLabel.className = 'text-[11px] text-muted';
+                netLabel.textContent = 'เงินคงเหลือสุทธิ';
+                netVal.className = 'text-sm font-bold text-muted tabular mt-0.5';
+                netVal.textContent = '-';
+            } else if (netLeft >= 0) {
+                badgeText = 'ผ่านเกณฑ์ · พอซื้อครบ';
+                badgeClass = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+                netBox.className = 'border border-brandBorder rounded-md p-2.5 bg-brandSoft';
+                netLabel.className = 'text-[11px] text-brand font-medium';
+                netLabel.textContent = 'เงินคงเหลือสุทธิ';
+                netVal.className = 'text-sm font-bold text-brandHover tabular mt-0.5';
+                netVal.textContent = '+' + formatMoney(netLeft);
+            } else {
+                badgeText = 'เกินงบประมาณ';
+                badgeClass = 'text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 px-2.5 py-0.5 rounded-full';
+                netBox.className = 'border border-amber-300 rounded-md p-2.5 bg-amber-50/40';
+                netLabel.className = 'text-[11px] text-amber-700 font-medium';
+                netLabel.textContent = 'ขาดงบประมาณ';
+                netVal.className = 'text-sm font-bold text-amber-700 tabular mt-0.5';
+                netVal.textContent = formatMoney(netLeft);
+            }
+        } else {
+            stripEl.classList.add('hidden');
+        }
+
+        if (!lastCalc.hasNutrition) {
+            badgeText = 'รอข้อมูลร่างกาย';
+            bullets.push('กรอกข้อมูลร่างกายและเป้าหมายในแท็บ "คำนวณงบ & เป้าหมาย" เพื่อคำนวณปริมาณวัตถุดิบที่ต้องซื้อ หรือสลับไป "โหมดซื้อข้าวกินตามร้าน" ด้านบนหากต้องการคิดค่าข้าวต่อมื้อทันที');
+        } else if (!hasPlan) {
+            badgeText = 'รอเลือกวัตถุดิบ';
+            badgeClass = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
+            bullets.push('กดปุ่ม + ด้านล่างเพื่อเลือกเนื้อสัตว์ ข้าว ไข่ ผัก หรือเครื่องปรุงที่คุณอยากซื้อ ระบบจะสรุปจำนวนแพ็คและยอดจ่ายจริงหน้าแคชเชียร์ให้ทันที');
+        } else {
+            const storesUsed = [...new Set(lastCalc.plan.map(i => i.store))].join(', ');
+            bullets.push(`แผนซื้อของ (${periodLabel}): วัตถุดิบ ${lastCalc.plan.length} รายการ ที่ ${storesUsed} ยอดจ่ายจริงหน้าแคชเชียร์ ${formatMoney(foodCost)}${treatCount > 0 ? ` + ของหวาน/เครื่องดื่ม ${treatCount} ชิ้น (${formatMoney(treatTotal)}) = รวม ${formatMoney(grandCost)}` : ''}`);
+            if (lastCalc.hasBudget) {
+                bullets.push(netLeft >= 0
+                    ? `สรุปผล: งบ ${formatMoney(budgetTotal)} พอซื้อครบทุกรายการ และยังเหลือเงินสุทธิ ${formatMoney(netLeft)}`
+                    : `สรุปผล: ยอดซื้อจริงเกินงบรอบนี้อยู่ ${formatMoney(Math.abs(netLeft))} (หมายเหตุ: ของแห้ง/ไข่ยกแผงที่ซื้อรอบนี้สามารถเก็บไว้กินข้ามสัปดาห์ได้)`);
+            } else {
+                bullets.push('กรอกรายรับในแท็บแรกเพื่อให้ระบบเทียบยอดซื้อจริงกับงบประมาณของคุณ');
+            }
+            if (lastCalc.targetKcal) {
+                bullets.push(`เป้าหมายโภชนาการ: ~${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal/วัน · โปรตีน ${lastCalc.proteinG} g/วัน`);
+            }
+        }
+    }
+
+    badgeEl.textContent = badgeText;
+    badgeEl.className = badgeClass;
+    bulletsEl.innerHTML = bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('');
+
+    // Render Survival & Savings Adjustment Coach Box
+    const coachBox = document.getElementById('summary-coach-box');
+    const coachList = document.getElementById('summary-coach-list');
+    let coachAdvice = [];
+    if (coachBox && coachList) {
+        let evalFoodBudget = eoLive.monthlyBudget;
+        let evalPlanCost = 0;
+        let evalDays = activeDays;
+        let evalDailyBudget = eoLive.dailyBudget;
+        if (combineOn) {
+            evalPlanCost = cookCostActiveDays + (hasCookSelection ? treatTotalActive : 0) + eoLive.monthlyTotal;
+        } else if (ctx.mode === 'eatout') {
+            evalPlanCost = eoLive.monthlyTotal;
+        } else {
+            evalDays = getPlanPeriodDays();
+            evalFoodBudget = ctx.budgetTotal || 0;
+            evalPlanCost = (ctx.costTotal || 0) + (ctx.treatTotal || 0);
+            evalDailyBudget = lastCalc.dailyBudget || 0;
+        }
+        coachAdvice = buildSurvivalAndSavingsAdvice({
+            hasBudget: Boolean(lastCalc.hasBudget),
+            activeDays: evalDays,
+            foodBudget: evalFoodBudget,
+            totalPlanCost: evalPlanCost,
+            dailyBudget: evalDailyBudget,
+            savings: state.savings || 0,
+            isCombined: combineOn
+        });
+        if (coachAdvice.length > 0) {
+            coachBox.classList.remove('hidden');
+            coachList.innerHTML = coachAdvice.map(a => `<li>${escapeHtml(a)}</li>`).join('');
+        } else {
+            coachBox.classList.add('hidden');
+            coachList.innerHTML = '';
+        }
+    }
+
+    lastSummaryText = `${titleEl.textContent}\n${subEl.textContent}\nสถานะ: ${badgeText}\n`
+        + bullets.map(b => `- ${b}`).join('\n')
+        + (coachAdvice.length > 0 ? '\nคำแนะนำ:\n' + coachAdvice.map(a => `- ${a}`).join('\n') : '');
+}
+
 function renderEatOutPlan() {
     const eo = computeEatingOutPlan(state, lastCalc);
     renderEatOutControlsUI();
+    renderEatOutCalendar(eo);
     const periodRangeLabel = eo.monthScope === 'full'
-        ? `เต็มเดือน${eo.cal.monthName} (${eo.monthDays} วัน)`
-        : `${eo.cal.today}–${eo.cal.endOfMonthLabel} (เหลือ ${eo.monthDays} วัน)`;
+        ? `เต็มเดือน${eo.cal.monthName} (${eo.totalActiveDays} วัน)`
+        : `${eo.cal.today}–${eo.cal.endOfMonthLabel} (เหลือ ${eo.totalActiveDays} วัน)`;
 
     document.getElementById('eatout-budget-label').textContent = `งบค่าอาหารที่มี (${periodRangeLabel})`;
     document.getElementById('eatout-budget-val').textContent = eo.hasBudget ? formatMoney(eo.monthlyBudget) : '-';
@@ -1051,6 +1516,8 @@ function renderEatOutPlan() {
             `;
         }).join('');
     }
+
+    renderPlanSummary({ mode: 'eatout', eo });
 }
 
 function renderShoppingList() {
@@ -1125,6 +1592,7 @@ function renderShoppingList() {
             </tr>
         `;
         renderDessertSection(null, labelText);
+        renderPlanSummary({ mode: 'cook', budgetTotal, costTotal: 0, treatTotal: 0, treatCount: 0, labelText });
         return;
     }
 
@@ -1235,6 +1703,20 @@ function renderShoppingList() {
     }).join('');
 
     renderDessertSection(lastCalc.hasBudget ? (budgetTotal - costTotal) : null, labelText);
+    const activeStoresForSum = getActiveStoresParam();
+    let treatTotal = 0;
+    let treatCount = 0;
+    getDessertItems().forEach(item => {
+        const q = Number(state.dessertPicks[item.id]) || 0;
+        if (q > 0) {
+            const best = getEffectiveStorePrice(item, activeStoresForSum);
+            if (best) {
+                treatTotal += best.price * q;
+                treatCount += q;
+            }
+        }
+    });
+    renderPlanSummary({ mode: 'cook', budgetTotal, costTotal, treatTotal, treatCount, labelText });
 }
 
 function getDessertItems() {

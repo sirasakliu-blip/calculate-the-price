@@ -680,7 +680,7 @@
       "id": "oil_morakot_500ml",
       "group": "oil",
       "groupLabel": "น้ำมันพืช",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "มรกต",
       "name": "น้ำมันปาล์ม ขวดเล็ก 500 มล.",
       "unit": "1 ขวดเล็ก",
@@ -696,7 +696,7 @@
       "id": "oil_morakot_1l",
       "group": "oil",
       "groupLabel": "น้ำมันพืช",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "มรกต",
       "name": "น้ำมันปาล์ม 1 ลิตร",
       "unit": "1 ขวด",
@@ -712,7 +712,7 @@
       "id": "oil_angoon_1l",
       "group": "oil",
       "groupLabel": "น้ำมันพืช",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "องุ่น",
       "name": "น้ำมันถั่วเหลือง 1 ลิตร",
       "unit": "1 ขวด",
@@ -728,7 +728,7 @@
       "id": "soy_deksomboon_300",
       "group": "soy_sauce",
       "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "เด็กสมบูรณ์",
       "name": "ซีอิ๊วขาวสูตร 1 ขวดเล็ก (300 มล.)",
       "unit": "1 ขวดเล็ก",
@@ -744,7 +744,7 @@
       "id": "soy_deksomboon_700",
       "group": "soy_sauce",
       "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "เด็กสมบูรณ์",
       "name": "ซีอิ๊วขาวสูตร 1 ขวดใหญ่ (700 มล.)",
       "unit": "1 ขวดใหญ่",
@@ -760,7 +760,7 @@
       "id": "soy_phukhaothong_200",
       "group": "soy_sauce",
       "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
-      "category": "essential",
+      "category": "seasoning",
       "brand": "ภูเขาทอง",
       "name": "ซอสปรุงรสฝาเขียว (200 มล.)",
       "unit": "1 ขวด",
@@ -770,6 +770,214 @@
         "makro": 21,
         "seven": 25,
         "cj": 22
+      }
+    },
+    {
+      "id": "fish_sauce_tiparos_700",
+      "group": "fish_sauce",
+      "groupLabel": "เครื่องปรุง: น้ำปลา",
+      "category": "seasoning",
+      "brand": "ทิพรส",
+      "name": "น้ำปลาแท้ ขวดใหญ่ 700 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 60,
+        "makro": 57,
+        "seven": 63,
+        "cj": 60
+      }
+    },
+    {
+      "id": "fish_sauce_megachef_200",
+      "group": "fish_sauce",
+      "groupLabel": "เครื่องปรุง: น้ำปลา",
+      "category": "seasoning",
+      "brand": "เมกาเชฟ",
+      "name": "น้ำปลาแท้ ขวดเล็ก 200 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 26,
+        "makro": 24,
+        "seven": 27,
+        "cj": 26
+      }
+    },
+    {
+      "id": "fish_sauce_megachef_700",
+      "group": "fish_sauce",
+      "groupLabel": "เครื่องปรุง: น้ำปลา",
+      "category": "seasoning",
+      "brand": "เมกาเชฟ",
+      "name": "น้ำปลาแท้ ขวดใหญ่ 700 มล.",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 3.5,
+      "prices": {
+        "lotus": 55,
+        "makro": 52,
+        "seven": 58,
+        "cj": 55
+      }
+    },
+    {
+      "id": "oyster_maekrua_300",
+      "group": "oyster_sauce",
+      "groupLabel": "เครื่องปรุง: ซอสหอยนางรม",
+      "category": "seasoning",
+      "brand": "ตราแม่ครัว",
+      "name": "ซอสหอยนางรม ขวดเล็ก 300 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 38,
+        "makro": 36,
+        "seven": 39,
+        "cj": 38
+      }
+    },
+    {
+      "id": "oyster_maekrua_600",
+      "group": "oyster_sauce",
+      "groupLabel": "เครื่องปรุง: ซอสหอยนางรม",
+      "category": "seasoning",
+      "brand": "ตราแม่ครัว",
+      "name": "ซอสหอยนางรม ขวดใหญ่ 600 มล.",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 2,
+      "prices": {
+        "lotus": 65,
+        "makro": 62,
+        "seven": 69,
+        "cj": 65
+      }
+    },
+    {
+      "id": "oyster_deksomboon_800",
+      "group": "oyster_sauce",
+      "groupLabel": "เครื่องปรุง: ซอสหอยนางรม",
+      "category": "seasoning",
+      "brand": "เด็กสมบูรณ์",
+      "name": "ซอสหอยนางรมสูตรเข้มข้น 800 ก.",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 2.5,
+      "prices": {
+        "lotus": 69,
+        "makro": 65,
+        "seven": 75,
+        "cj": 69
+      }
+    },
+    {
+      "id": "powder_rosdee_60",
+      "group": "seasoning_powder",
+      "groupLabel": "เครื่องปรุง: ผงปรุงรส",
+      "category": "seasoning",
+      "brand": "รสดี",
+      "name": "ผงปรุงรสหมู / ไก่ ซองเล็ก 60 ก.",
+      "unit": "1 ซองเล็ก",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 14,
+        "makro": 13,
+        "seven": 15,
+        "cj": 14
+      }
+    },
+    {
+      "id": "powder_rosdee_140",
+      "group": "seasoning_powder",
+      "groupLabel": "เครื่องปรุง: ผงปรุงรส",
+      "category": "seasoning",
+      "brand": "รสดี",
+      "name": "ผงปรุงรสหมู / ไก่ ซองกลาง 140 ก.",
+      "unit": "1 ซองกลาง",
+      "baseAmount": 2.33,
+      "prices": {
+        "lotus": 32,
+        "makro": 30,
+        "seven": 35,
+        "cj": 32
+      }
+    },
+    {
+      "id": "powder_knorr_70",
+      "group": "seasoning_powder",
+      "groupLabel": "เครื่องปรุง: ผงปรุงรส",
+      "category": "seasoning",
+      "brand": "คนอร์ อร่อยชัวร์",
+      "name": "ผงปรุงครบรส ซองเล็ก 70 ก.",
+      "unit": "1 ซองเล็ก",
+      "baseAmount": 1.15,
+      "prices": {
+        "lotus": 14,
+        "makro": 12.5,
+        "seven": 15,
+        "cj": 14
+      }
+    },
+    {
+      "id": "sauce_sriracha_250",
+      "group": "chili_tomato_sauce",
+      "groupLabel": "เครื่องปรุง: ซอสพริก / ซอสมะเขือเทศ",
+      "category": "seasoning",
+      "brand": "ศรีราชาพานิช",
+      "name": "ซอสพริก ขวดเล็ก 250 ก.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 36,
+        "makro": 33,
+        "seven": 39,
+        "cj": 36
+      }
+    },
+    {
+      "id": "sauce_roza_tomato_300",
+      "group": "chili_tomato_sauce",
+      "groupLabel": "เครื่องปรุง: ซอสพริก / ซอสมะเขือเทศ",
+      "category": "seasoning",
+      "brand": "โรซ่า",
+      "name": "ซอสมะเขือเทศ ขวด/ถุงบีบ 300 ก.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 25,
+        "makro": 23,
+        "seven": 25,
+        "cj": 25
+      }
+    },
+    {
+      "id": "sugar_mitrphol_1kg",
+      "group": "sugar",
+      "groupLabel": "เครื่องปรุง: น้ำตาล / เกลือ",
+      "category": "seasoning",
+      "brand": "มิตรผล",
+      "name": "น้ำตาลทรายขาวบริสุทธิ์ ถุง 1 กก.",
+      "unit": "1 ถุง (1 กก.)",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 26,
+        "makro": 25,
+        "seven": 28,
+        "cj": 26
+      }
+    },
+    {
+      "id": "salt_prungthip_500",
+      "group": "salt",
+      "groupLabel": "เครื่องปรุง: น้ำตาล / เกลือ",
+      "category": "seasoning",
+      "brand": "ปรุงทิพย์",
+      "name": "เกลือบริโภคเสริมไอโอดีน 500 ก.",
+      "unit": "1 ถุง (500 ก.)",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 12,
+        "makro": 10.5,
+        "seven": 13,
+        "cj": 12
       }
     },
     {

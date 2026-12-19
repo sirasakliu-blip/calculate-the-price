@@ -404,14 +404,20 @@
                 </div>
 
                 <!-- Separate Seasoning & Cooking Oil Zone -->
-                <div class="mb-5 bg-canvas border border-line rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div class="mb-5 bg-canvas border border-line rounded-md p-3.5 space-y-2.5">
                     <div>
                         <p class="text-xs font-semibold text-ink">โซนเครื่องปรุงและน้ำมันปรุงอาหาร (เลือกเฉพาะของที่บ้านหมด)</p>
                         <p class="text-[11px] text-muted mt-0.5">แยกไว้ต่างหากเพื่อไม่ให้ปนกับอาหารหลัก หากมีติดบ้านอยู่แล้วไม่ต้องกดเลือก</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5 text-xs font-medium">
                         <button id="extra-oil" onclick="toggleExtra('oil')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำมันพืช</button>
-                        <button id="extra-soy_sauce" onclick="toggleExtra('soy_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซีอิ๊วขาว / ซอสปรุงรส</button>
+                        <button id="extra-soy_sauce" onclick="toggleExtra('soy_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซีอิ๊วขาว / ฝาเขียว</button>
+                        <button id="extra-fish_sauce" onclick="toggleExtra('fish_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำปลา</button>
+                        <button id="extra-oyster_sauce" onclick="toggleExtra('oyster_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซอสหอยนางรม</button>
+                        <button id="extra-seasoning_powder" onclick="toggleExtra('seasoning_powder')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ผงปรุงรส</button>
+                        <button id="extra-chili_tomato_sauce" onclick="toggleExtra('chili_tomato_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซอสพริก / มะเขือเทศ</button>
+                        <button id="extra-sugar" onclick="toggleExtra('sugar')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำตาลทราย</button>
+                        <button id="extra-salt" onclick="toggleExtra('salt')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ เกลือป่น</button>
                     </div>
                 </div>
                 <div id="plan-protein-note" class="hidden mb-4 text-xs text-amber-700 bg-amber-50/60 border border-amber-300 rounded-md px-3.5 py-2 leading-relaxed"></div>
@@ -546,6 +552,7 @@
                         <div class="inline-flex flex-wrap border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
                             <button id="cat-all" onclick="setPriceCategory('all')" class="px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition">ทั้งหมด</button>
                             <button id="cat-essential" onclick="setPriceCategory('essential')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">วัตถุดิบหลัก</button>
+                            <button id="cat-seasoning" onclick="setPriceCategory('seasoning')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">เครื่องปรุง</button>
                             <button id="cat-dessert" onclick="setPriceCategory('dessert')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">ของหวาน</button>
                             <button id="cat-drink" onclick="setPriceCategory('drink')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">เครื่องดื่ม</button>
                             <button id="cat-noodle" onclick="setPriceCategory('noodle')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">มาม่าแก้เบื่อ</button>

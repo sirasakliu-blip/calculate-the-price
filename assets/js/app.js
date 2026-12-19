@@ -48,9 +48,9 @@ function sanitizeState(raw) {
     const validPeriods = ['day', 'week', 'month'];
     const allStoreKeys = ['lotus', 'makro', 'seven', 'cj'];
     const allProteinKeys = ['chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood', 'canned_tuna'];
-    const allExtraKeys = ['eggs', 'rice', 'cabbage', 'canned_fish', 'chinese_cabbage', 'oil', 'soy_sauce'];
+    const allExtraKeys = ['eggs', 'rice', 'cabbage', 'canned_fish', 'chinese_cabbage', 'oil', 'soy_sauce', 'fish_sauce', 'oyster_sauce', 'seasoning_powder', 'chili_tomato_sauce', 'sugar', 'salt'];
     const validPackFilters = ['all', 'single', 'pack'];
-    const validCategories = ['all', 'essential', 'dessert', 'drink', 'noodle'];
+    const validCategories = ['all', 'essential', 'seasoning', 'dessert', 'drink', 'noodle'];
     const validTreatCategories = ['all', 'dessert', 'drink', 'noodle'];
 
     const storeMode = merged.storeMode === 'single' ? 'single' : 'multi';
@@ -306,7 +306,13 @@ const EXTRA_PILL_LABELS = {
     canned_fish: 'ปลากระป๋อง',
     chinese_cabbage: 'ผักกาดขาว',
     oil: 'น้ำมันพืช',
-    soy_sauce: 'ซีอิ๊วขาว / ซอสปรุงรส'
+    soy_sauce: 'ซีอิ๊วขาว / ฝาเขียว',
+    fish_sauce: 'น้ำปลา',
+    oyster_sauce: 'ซอสหอยนางรม',
+    seasoning_powder: 'ผงปรุงรส',
+    chili_tomato_sauce: 'ซอสพริก / มะเขือเทศ',
+    sugar: 'น้ำตาลทราย',
+    salt: 'เกลือป่น'
 };
 
 function renderIngredientPillsUI() {
@@ -397,9 +403,9 @@ function setTreatCategory(cat, shouldRender = true) {
 }
 
 function setPriceCategory(cat, shouldRender = true) {
-    const validCat = ['all', 'essential', 'dessert', 'drink', 'noodle'].includes(cat) ? cat : 'all';
+    const validCat = ['all', 'essential', 'seasoning', 'dessert', 'drink', 'noodle'].includes(cat) ? cat : 'all';
     state.priceCategory = validCat;
-    ['all', 'essential', 'dessert', 'drink', 'noodle'].forEach(c => {
+    ['all', 'essential', 'seasoning', 'dessert', 'drink', 'noodle'].forEach(c => {
         const btn = document.getElementById('cat-' + c);
         if (!btn) return;
         btn.className = c === validCat
@@ -812,7 +818,7 @@ function renderShoppingList() {
 
     const fmtQty = (q, unit) => {
         if (unit === 'ฟอง') return `${Math.ceil(q)} ${unit}`;
-        if (unit === 'ขวด') return `${Math.max(1, Math.ceil(q))} ${unit}`;
+        if (unit === 'ขวด' || unit === 'ซอง' || unit === 'ถุง') return `${Math.max(1, Math.ceil(q))} ${unit}`;
         if (unit === 'กระป๋อง') return `${q.toFixed(1)} ${unit}`;
         return `${q.toFixed(2)} ${unit}`;
     };

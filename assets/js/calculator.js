@@ -520,43 +520,34 @@ function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selec
         }
     }
 
-    // น้ำมันพืช (กด + เพิ่มได้)
-    if (extras.has('oil')) {
-        const oilOpts = getGroupOptions(priceData, 'oil', selectedStores);
-        if (oilOpts[0]) {
-            const oilPerDay = 1 / 30; // ~1 ขวดต่อเดือน
-            extraRows.push({
-                name: 'น้ำมันพืชสำหรับทำอาหาร',
-                storageType: 'dry',
-                brandLabel: `${oilOpts[0].item.brand} — ${oilOpts[0].item.name} (${fmtPriceNum(oilOpts[0].best.price)} ฿ / ${oilOpts[0].item.unit})`,
-                alternatives: formatAlternatives(oilOpts),
-                dailyQty: oilPerDay,
-                unit: 'ขวด',
-                costPerUnit: oilOpts[0].unitPrice,
-                store: oilOpts[0].best.name,
-                macro: 'ไขมันปรุงอาหาร'
-            });
-        }
-    }
+    // โซนเครื่องปรุงและน้ำมันปรุงอาหาร (เลือกเพิ่มเฉพาะของที่บ้านหมด — คิดเฉลี่ย ~1 หน่วยต่อเดือน)
+    const SEASONING_GROUPS = [
+        { key: 'oil', name: 'น้ำมันพืชสำหรับทำอาหาร', unit: 'ขวด', macro: 'ไขมันปรุงอาหาร' },
+        { key: 'soy_sauce', name: 'ซีอิ๊วขาว / ซอสปรุงรส', unit: 'ขวด', macro: 'เครื่องปรุงรส' },
+        { key: 'fish_sauce', name: 'น้ำปลาแท้', unit: 'ขวด', macro: 'เครื่องปรุงรส' },
+        { key: 'oyster_sauce', name: 'ซอสหอยนางรม', unit: 'ขวด', macro: 'เครื่องปรุงรส' },
+        { key: 'seasoning_powder', name: 'ผงปรุงรส (หมู/ไก่)', unit: 'ซอง', macro: 'เครื่องปรุงรส' },
+        { key: 'chili_tomato_sauce', name: 'ซอสพริก / ซอสมะเขือเทศ', unit: 'ขวด', macro: 'ซอสจิ้ม / ปรุงรส' },
+        { key: 'sugar', name: 'น้ำตาลทรายขาว', unit: 'ถุง', macro: 'เครื่องปรุงรส' },
+        { key: 'salt', name: 'เกลือป่นเสริมไอโอดีน', unit: 'ถุง', macro: 'เครื่องปรุงรส' }
+    ];
 
-    // ซีอิ๊วขาว / ซอสปรุงรส (กด + เพิ่มได้)
-    if (extras.has('soy_sauce')) {
-        const soyOpts = getGroupOptions(priceData, 'soy_sauce', selectedStores);
-        if (soyOpts[0]) {
-            const soyPerDay = 1 / 30; // ~1 ขวดต่อเดือน
-            extraRows.push({
-                name: 'ซีอิ๊วขาว / ซอสปรุงรส',
-                storageType: 'dry',
-                brandLabel: `${soyOpts[0].item.brand} — ${soyOpts[0].item.name} (${fmtPriceNum(soyOpts[0].best.price)} ฿ / ${soyOpts[0].item.unit})`,
-                alternatives: formatAlternatives(soyOpts),
-                dailyQty: soyPerDay,
-                unit: 'ขวด',
-                costPerUnit: soyOpts[0].unitPrice,
-                store: soyOpts[0].best.name,
-                macro: 'เครื่องปรุงรส'
-            });
-        }
-    }
+    SEASONING_GROUPS.forEach(sg => {
+        if (!extras.has(sg.key)) return;
+        const opts = getGroupOptions(priceData, sg.key, selectedStores);
+        if (!opts[0]) return;
+        extraRows.push({
+            name: sg.name,
+            storageType: 'dry',
+            brandLabel: `${opts[0].item.brand} — ${opts[0].item.name} (${fmtPriceNum(opts[0].best.price)} ฿ / ${opts[0].item.unit})`,
+            alternatives: formatAlternatives(opts),
+            dailyQty: 1 / 30,
+            unit: sg.unit,
+            costPerUnit: opts[0].best.price,
+            store: opts[0].best.name,
+            macro: sg.macro
+        });
+    });
 
     const remainingProtein = Math.max(0, nutrition.proteinG - baseProtein);
 

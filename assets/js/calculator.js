@@ -784,19 +784,52 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const eatOutDaysCount = eatOutDayList.length;
     const cookDaysCount = Math.max(0, totalActiveDays - eatOutDaysCount);
     const monthDays = eatOutDaysCount;
-    const mealsPerDay = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 5, 3);
-    const mealPrice = clampNum(state.eatMealPrice, 15, 500, 45);
     const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
-    const eggFreq = ['none', 'one', 'two', 'all'].includes(state.eatEggFreq) ? state.eatEggFreq : 'none';
     const drinkPerDay = clampNum(state.eatDrinkPerDay, 0, 500, 0);
 
-    const eggCountPerDay = eggFreq === 'none'
-        ? 0
-        : (eggFreq === 'one' ? 1 : (eggFreq === 'two' ? Math.min(2, mealsPerDay) : mealsPerDay));
+    // รองรับราคาอาหารแยกแต่ละมื้ออิสระ (เช้า / กลางวัน / เย็น / มื้อเสริม)
+    const defaultMealSlots = [
+        { label: 'มื้อเช้า', price: 40, egg: false },
+        { label: 'มื้อกลางวัน', price: 50, egg: false },
+        { label: 'มื้อเย็น', price: 45, egg: false },
+        { label: 'มื้อที่ 4', price: 0, egg: false }
+    ];
+    let mealSlots;
+    if (Array.isArray(state.eatMeals) && state.eatMeals.length >= 3) {
+        mealSlots = defaultMealSlots.map((def, idx) => {
+            const raw = state.eatMeals[idx] || {};
+            const p = clampNum(raw.price, 0, 500, def.price);
+            return {
+                label: def.label,
+                price: p,
+                egg: p > 0 ? Boolean(raw.egg) : false
+            };
+        });
+    } else {
+        const legacyMeals = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 4, 3);
+        const legacyPrice = clampNum(state.eatMealPrice, 15, 500, 45);
+        const legacyEggFreq = ['none', 'one', 'two', 'all'].includes(state.eatEggFreq) ? state.eatEggFreq : 'none';
+        const legacyEggs = legacyEggFreq === 'none' ? 0 : (legacyEggFreq === 'one' ? 1 : (legacyEggFreq === 'two' ? Math.min(2, legacyMeals) : legacyMeals));
+        mealSlots = defaultMealSlots.map((def, idx) => {
+            const active = idx < legacyMeals;
+            return {
+                label: def.label,
+                price: active ? legacyPrice : 0,
+                egg: active && idx < legacyEggs
+            };
+        });
+    }
 
-    const dailyMealCost = mealsPerDay * mealPrice;
+    const activeMealSlots = mealSlots.filter(m => m.price > 0);
+    const mealsPerDay = activeMealSlots.length;
+    const eggCountPerDay = activeMealSlots.filter(m => m.egg).length;
+    const dailyMealCost = activeMealSlots.reduce((s, m) => s + m.price, 0);
     const dailyEggCost = eggCountPerDay * eggPrice;
     const defaultDailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
+    const mealPrice = mealsPerDay > 0 ? Math.round(dailyMealCost / mealsPerDay) : 0;
+    const mealBreakdownText = activeMealSlots.length > 0
+        ? activeMealSlots.map(m => `${m.label.replace('มื้อ', '')} ${m.price}฿${m.egg ? `+ไข่` : ''}`).join(' · ')
+        : 'ยังไม่ระบุราคามื้ออาหาร';
 
     // รองรับราคาที่ต่างกันในแต่ละวัน (eatOutDayCosts) สำหรับร้านที่ราคาไม่เท่ากัน
     const customMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayCosts && typeof state.eatOutDayCosts === 'object')
@@ -822,11 +855,12 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const weeklyBudget = hasBudget ? budgetResult.weeklyBudget : 0;
     const monthlyDiff = monthlyBudget - monthlyTotal;
 
-    // ประมาณการพลังงานและโปรตีนคร่าวๆ ของอาหารตามสั่ง/ข้าวราดแกงไทย
-    const kcalPerMeal = mealPrice <= 45 ? 500 : (mealPrice <= 55 ? 640 : 720);
-    const proteinPerMeal = mealPrice <= 45 ? 20 : (mealPrice <= 55 ? 27 : 30);
-    const estDailyKcal = (mealsPerDay * kcalPerMeal) + (eggCountPerDay * 115);
-    const estDailyProtein = Math.round((mealsPerDay * proteinPerMeal) + (eggCountPerDay * 6.5));
+    // ประมาณการพลังงานและโปรตีนคร่าวๆ ของอาหารตามสั่ง/ข้าวราดแกงไทย (คำนวณแยกตามราคาจริงของแต่ละมื้อ)
+    const estMealKcal = activeMealSlots.reduce((s, m) => s + (m.price <= 45 ? 500 : (m.price <= 55 ? 640 : 720)), 0);
+    const estMealProtein = activeMealSlots.reduce((s, m) => s + (m.price <= 45 ? 20 : (m.price <= 55 ? 27 : 30)), 0);
+    const estDailyKcal = estMealKcal + (eggCountPerDay * 115);
+    const estDailyProtein = Math.round(estMealProtein + (eggCountPerDay * 6.5));
+    const compareMealsCount = Math.max(1, mealsPerDay || 3);
 
     const tiers = [
         { label: 'ธรรมดา 40 ฿ (ไม่เพิ่มไข่)', price: 40, eggs: 0 },
@@ -837,11 +871,11 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
         { label: 'พิเศษ 50 ฿ + ไข่วันละ 1 ฟอง', price: 50, eggs: 1 },
         { label: 'พิเศษ 55 ฿ (ไม่เพิ่มไข่)', price: 55, eggs: 0 },
         { label: 'พิเศษ 55 ฿ + ไข่วันละ 1 ฟอง', price: 55, eggs: 1 },
-        { label: 'พิเศษ 55 ฿ + เพิ่มไข่ทุกมื้อ', price: 55, eggs: mealsPerDay }
+        { label: 'พิเศษ 55 ฿ + เพิ่มไข่ทุกมื้อ', price: 55, eggs: compareMealsCount }
     ];
 
     const comparisonRows = tiers.map(t => {
-        const dCost = (mealsPerDay * t.price) + (t.eggs * eggPrice) + drinkPerDay;
+        const dCost = (compareMealsCount * t.price) + (t.eggs * eggPrice) + drinkPerDay;
         const wCost = dCost * 7;
         const mCost = dCost * monthDays;
         const mDiff = monthlyBudget - mCost;
@@ -900,9 +934,10 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
         defaultDailyTotal,
         monthDays,
         mealsPerDay,
+        mealSlots,
+        mealBreakdownText,
         mealPrice,
         eggPrice,
-        eggFreq,
         eggCountPerDay,
         drinkPerDay,
         dailyMealCost,

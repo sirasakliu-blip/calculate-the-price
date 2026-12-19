@@ -502,55 +502,30 @@
                     </div>
                 </div>
 
-                <!-- Eating-Out Meal Price & Egg Controls (Always visible right below the calendar) -->
-                <div class="pt-3.5 mt-1 border-t border-line grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="space-y-2">
-                        <span class="block text-xs font-semibold text-ink">ราคาข้าวต่อมื้อในวันที่กินตามร้าน (กดเลือกหรือกรอกเอง)</span>
-                        <div class="flex flex-wrap gap-1.5 text-xs font-medium">
-                            <button id="eat-price-40" onclick="setEatMealPrice(40)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">40 ฿ ธรรมดา</button>
-                            <button id="eat-price-45" onclick="setEatMealPrice(45)" class="px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">45 ฿ ธรรมดา</button>
-                            <button id="eat-price-50" onclick="setEatMealPrice(50)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">50 ฿ พิเศษ</button>
-                            <button id="eat-price-55" onclick="setEatMealPrice(55)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">55 ฿ พิเศษ</button>
-                            <button id="eat-price-60" onclick="setEatMealPrice(60)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">60 ฿ พิเศษ</button>
+                <!-- Per-Meal Independent Pricing Controls (Each meal can be a different shop/price) -->
+                <div class="pt-3.5 mt-1 border-t border-line space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="block text-xs font-semibold text-ink">กำหนดราคาข้าวแยกแต่ละมื้อ (แต่ละมื้อกินคนละร้าน / ราคาไม่เท่ากันได้)</span>
+                            <span class="text-[11px] text-muted">มื้อไหนทำกินเองหรือไม่กินร้าน ให้กด 0฿ ทำเอง · หากวันไหนราคาต่างจากนี้ คลิกแก้เฉพาะวันบนปฏิทินด้านบนได้</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label for="in-eat-price" class="block text-[11px] text-muted mb-1">กรอกราคาต่อจานเอง (บาท)</label>
-                                <input id="in-eat-price" type="number" min="15" max="500" step="5" oninput="onEatOutInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="45">
-                            </div>
-                            <div>
-                                <label for="in-eat-meals" class="block text-[11px] text-muted mb-1">จำนวนมื้อที่กินร้าน/วัน</label>
-                                <select id="in-eat-meals" onchange="onEatOutInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
-                                    <option value="1">1 มื้อ / วัน</option>
-                                    <option value="2">2 มื้อ / วัน</option>
-                                    <option value="3" selected>3 มื้อ / วัน</option>
-                                    <option value="4">4 มื้อ / วัน</option>
-                                </select>
-                            </div>
-                        </div>
+                        <span id="eat-daily-default-badge" class="text-xs font-semibold text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-1 rounded-md tabular">รวม ~135 ฿/วัน</span>
                     </div>
 
-                    <div class="space-y-2">
-                        <span class="block text-xs font-semibold text-ink">เพิ่มไข่ดาว / ไข่เจียว / ไข่ต้ม (+10 ฿)</span>
-                        <div class="flex flex-wrap gap-1.5 text-xs font-medium">
-                            <button id="eat-egg-none" onclick="setEatEggFreq('none')" class="px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">ไม่เพิ่มไข่</button>
-                            <button id="eat-egg-one" onclick="setEatEggFreq('one')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">วันละ 1 มื้อ</button>
-                            <button id="eat-egg-two" onclick="setEatEggFreq('two')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">วันละ 2 มื้อ</button>
-                            <button id="eat-egg-all" onclick="setEatEggFreq('all')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">เพิ่มทุกมื้อ</button>
+                    <div id="eat-meals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <!-- Rendered by JS: มื้อเช้า / มื้อกลางวัน / มื้อเย็น / มื้อที่ 4 -->
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <div>
+                            <label for="in-eat-egg-price" class="block text-[11px] text-muted mb-1">ราคาเพิ่มไข่ต่อฟอง (บาท)</label>
+                            <input id="in-eat-egg-price" type="number" min="0" max="100" step="5" oninput="onEatOutInputChange()"
+                                class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="10">
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label for="in-eat-egg-price" class="block text-[11px] text-muted mb-1">ราคาเพิ่มไข่ต่อฟอง (บาท)</label>
-                                <input id="in-eat-egg-price" type="number" min="0" max="100" step="5" oninput="onEatOutInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="10">
-                            </div>
-                            <div>
-                                <label for="in-eat-drink" class="block text-[11px] text-muted mb-1">ค่าน้ำดื่ม/เครื่องดื่มต่อวัน (บาท)</label>
-                                <input id="in-eat-drink" type="number" min="0" max="500" step="5" oninput="onEatOutInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="0 (เช่น น้ำฟรี)">
-                            </div>
+                        <div>
+                            <label for="in-eat-drink" class="block text-[11px] text-muted mb-1">ค่าน้ำดื่ม/เครื่องดื่มต่อวัน (บาท)</label>
+                            <input id="in-eat-drink" type="number" min="0" max="500" step="5" oninput="onEatOutInputChange()"
+                                class="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="0 (เช่น น้ำฟรี)">
                         </div>
                     </div>
                 </div>

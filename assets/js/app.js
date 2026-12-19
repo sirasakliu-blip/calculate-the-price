@@ -22,10 +22,13 @@ const DEFAULT_STATE = {
     planMode: 'cook',
     combineModes: true,
     planPeriod: 'week',
-    eatMealPrice: 45,
-    eatMealsPerDay: 3,
+    eatMeals: [
+        { label: 'มื้อเช้า', price: 40, egg: false },
+        { label: 'มื้อกลางวัน', price: 50, egg: false },
+        { label: 'มื้อเย็น', price: 45, egg: false },
+        { label: 'มื้อที่ 4', price: 0, egg: false }
+    ],
     eatEggPrice: 10,
-    eatEggFreq: 'none',
     eatDrinkPerDay: 0,
     eatOutDates: [],
     eatOutDayCosts: {},
@@ -112,6 +115,14 @@ function sanitizeState(raw) {
         });
     }
 
+    const cleanEatMeals = DEFAULT_STATE.eatMeals.map((def, idx) => {
+        if (Array.isArray(merged.eatMeals) && merged.eatMeals[idx]) {
+            const p = clampNum(merged.eatMeals[idx].price, 0, 500, def.price);
+            return { label: def.label, price: p, egg: p > 0 ? Boolean(merged.eatMeals[idx].egg) : false };
+        }
+        return { ...def };
+    });
+
     const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
     const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
 
@@ -134,10 +145,8 @@ function sanitizeState(raw) {
         planMode: merged.planMode === 'eatout' ? 'eatout' : 'cook',
         combineModes: merged.combineModes !== false,
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
-        eatMealPrice: clampNum(merged.eatMealPrice, 15, 500, DEFAULT_STATE.eatMealPrice),
-        eatMealsPerDay: clampNum(merged.eatMealsPerDay, 1, 5, DEFAULT_STATE.eatMealsPerDay),
+        eatMeals: cleanEatMeals,
         eatEggPrice: clampNum(merged.eatEggPrice, 0, 100, DEFAULT_STATE.eatEggPrice),
-        eatEggFreq: ['none', 'one', 'two', 'all'].includes(merged.eatEggFreq) ? merged.eatEggFreq : 'none',
         eatDrinkPerDay: clampNum(merged.eatDrinkPerDay, 0, 500, 0),
         eatOutDates: Array.isArray(merged.eatOutDates)
             ? [...new Set(merged.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 31))].sort((a, b) => a - b)
@@ -210,10 +219,6 @@ function syncInputs() {
     document.getElementById('in-meals').value = state.meals !== null ? String(state.meals) : '';
     document.getElementById('in-target-weight').value = state.targetWeight !== null ? state.targetWeight : '';
     document.getElementById('in-pace').value = state.pace;
-    const eatPriceEl = document.getElementById('in-eat-price');
-    if (eatPriceEl) eatPriceEl.value = state.eatMealPrice;
-    const eatMealsEl = document.getElementById('in-eat-meals');
-    if (eatMealsEl) eatMealsEl.value = String(state.eatMealsPerDay);
     const eatEggPriceEl = document.getElementById('in-eat-egg-price');
     if (eatEggPriceEl) eatEggPriceEl.value = state.eatEggPrice;
     const eatDrinkEl = document.getElementById('in-eat-drink');
@@ -312,20 +317,55 @@ function renderCalendarLabelsUI() {
 
 function renderEatOutControlsUI() {
     renderCalendarLabelsUI();
-    [40, 45, 50, 55, 60].forEach(p => {
-        const btn = document.getElementById('eat-price-' + p);
-        if (!btn) return;
-        btn.className = Number(state.eatMealPrice) === p
-            ? 'px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
-    });
-    ['none', 'one', 'two', 'all'].forEach(f => {
-        const btn = document.getElementById('eat-egg-' + f);
-        if (!btn) return;
-        btn.className = state.eatEggFreq === f
-            ? 'px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
-    });
+    const grid = document.getElementById('eat-meals-grid');
+    if (!grid) return;
+
+    const slots = Array.isArray(state.eatMeals) && state.eatMeals.length >= 4
+        ? state.eatMeals
+        : DEFAULT_STATE.eatMeals;
+    const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
+    const drinkPerDay = clampNum(state.eatDrinkPerDay, 0, 500, 0);
+
+    let dailyTotal = drinkPerDay;
+    grid.innerHTML = slots.map((slot, idx) => {
+        const p = clampNum(slot.price, 0, 500, 0);
+        const hasEgg = p > 0 && Boolean(slot.egg);
+        const slotTotal = p + (hasEgg ? eggPrice : 0);
+        dailyTotal += slotTotal;
+
+        const quickBtns = [0, 40, 45, 50, 55, 60].map(q => {
+            const active = p === q;
+            const cls = active
+                ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
+                : 'border-line bg-surface text-muted hover:text-ink';
+            const lbl = q === 0 ? '0฿ ทำเอง' : `${q}฿`;
+            return `<button type="button" onclick="setMealSlotPrice(${idx}, ${q})" class="px-2 py-1 rounded border ${cls} text-[11px] transition">${lbl}</button>`;
+        }).join('');
+
+        return `
+            <div class="border ${p > 0 ? 'border-brandBorder/70 bg-surface' : 'border-line bg-canvas/60'} rounded-md p-3 space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-semibold text-ink">${escapeHtml(slot.label)}</span>
+                    <span class="text-xs font-semibold ${p > 0 ? 'text-brandHover' : 'text-muted'} tabular">${p > 0 ? `${slotTotal} ฿` : 'ทำเอง / ไม่กิน'}</span>
+                </div>
+                <div class="flex flex-wrap gap-1">${quickBtns}</div>
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <input id="in-meal-price-${idx}" type="number" min="0" max="500" step="5" value="${p}" oninput="onMealSlotPriceInput(${idx})"
+                        class="w-20 rounded border border-line bg-surface px-2 py-1 text-xs text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ราคา">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] ${p > 0 ? 'text-ink cursor-pointer' : 'text-muted opacity-50'} select-none">
+                        <input id="in-meal-egg-${idx}" type="checkbox" ${hasEgg ? 'checked' : ''} ${p <= 0 ? 'disabled' : ''} onchange="toggleMealSlotEgg(${idx}, this.checked)"
+                            class="rounded border-line text-brand focus:ring-brand">
+                        <span>+ไข่ (${eggPrice}฿)</span>
+                    </label>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const badge = document.getElementById('eat-daily-default-badge');
+    if (badge) {
+        badge.textContent = `รวม ~${Math.round(dailyTotal).toLocaleString('th-TH')} ฿/วัน`;
+    }
 }
 
 function setMonthScope(scope) {
@@ -340,33 +380,41 @@ function setMonthScope(scope) {
     }
 }
 
-function setEatMealPrice(price) {
-    state.eatMealPrice = clampNum(price, 15, 500, 45);
-    const el = document.getElementById('in-eat-price');
-    if (el) el.value = state.eatMealPrice;
+function setMealSlotPrice(idx, price) {
+    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
+    const p = clampNum(price, 0, 500, 0);
+    state.eatMeals[idx].price = p;
+    if (p <= 0) state.eatMeals[idx].egg = false;
     renderEatOutControlsUI();
     saveState();
     renderShoppingList();
 }
 
-function setEatEggFreq(freq) {
-    state.eatEggFreq = ['none', 'one', 'two', 'all'].includes(freq) ? freq : 'none';
+function onMealSlotPriceInput(idx) {
+    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
+    const el = document.getElementById('in-meal-price-' + idx);
+    if (!el) return;
+    const p = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
+    state.eatMeals[idx].price = p;
+    if (p <= 0) state.eatMeals[idx].egg = false;
+    saveState();
+    renderShoppingList();
+}
+
+function toggleMealSlotEgg(idx, checkedVal) {
+    if (!Array.isArray(state.eatMeals) || !state.eatMeals[idx]) return;
+    const isChecked = typeof checkedVal === 'boolean'
+        ? checkedVal
+        : Boolean(document.getElementById('in-meal-egg-' + idx)?.checked);
+    state.eatMeals[idx].egg = isChecked && state.eatMeals[idx].price > 0;
     renderEatOutControlsUI();
     saveState();
     renderShoppingList();
 }
 
 function onEatOutInputChange() {
-    const priceEl = document.getElementById('in-eat-price');
-    const mealsEl = document.getElementById('in-eat-meals');
     const eggPriceEl = document.getElementById('in-eat-egg-price');
     const drinkEl = document.getElementById('in-eat-drink');
-    if (priceEl && priceEl.value !== '') {
-        state.eatMealPrice = clampNum(priceEl.value, 15, 500, state.eatMealPrice);
-    }
-    if (mealsEl) {
-        state.eatMealsPerDay = clampNum(mealsEl.value, 1, 5, 3);
-    }
     if (eggPriceEl && eggPriceEl.value !== '') {
         state.eatEggPrice = clampNum(eggPriceEl.value, 0, 100, 10);
     }
@@ -1401,8 +1449,7 @@ function renderPlanSummary(ctx) {
         const cookBreakdown = hasCookSelection && cookDaysToCalc > 0
             ? `ทำกินเอง ${cookDaysToCalc} วัน = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
             : (cookDaysToCalc === 0 ? 'ทำกินเอง 0 วัน (0 ฿)' : 'ทำกินเอง 0 ฿ (ยังไม่ได้เลือกวัตถุดิบ)');
-        const eggText = eoLive.eggCountPerDay > 0 ? ` + ไข่ ${eoLive.eggCountPerDay} ฟอง` : '';
-        const eatBreakdown = `กินตามร้าน ${eoLive.eatOutDaysCount} วัน = ${formatMoney(eatOutCost)} (${eoLive.mealsPerDay} มื้อ × ${eoLive.mealPrice} ฿${eggText})`;
+        const eatBreakdown = `กินตามร้าน ${eoLive.eatOutDaysCount} วัน = ${formatMoney(eatOutCost)} (${eoLive.mealBreakdownText})`;
         bullets.push(`รายละเอียดยอดรวม (${activeDays} วัน): ${cookBreakdown} + ${eatBreakdown} = รวม ${formatMoney(combinedTotal)}`);
         if (lastCalc.hasNutrition && lastCalc.targetKcal) {
             bullets.push(`เป้าหมายร่างกายของคุณ: ~${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal/วัน · โปรตีน ${lastCalc.proteinG} g/วัน`);
@@ -1450,9 +1497,8 @@ function renderPlanSummary(ctx) {
             if (eo.smartMixHint) bullets.push(eo.smartMixHint);
         }
 
-        const eggText = eo.eggCountPerDay > 0 ? ` + ไข่ ${eo.eggCountPerDay} ฟอง (${eo.eggPrice * eo.eggCountPerDay} ฿)` : ' (ไม่เพิ่มไข่)';
         const drinkText = eo.drinkPerDay > 0 ? ` + น้ำ ${eo.drinkPerDay} ฿` : '';
-        bullets.push(`สิ่งที่ต้องคุมทุกวัน: กินวันละ ${eo.mealsPerDay} มื้อ จานละ ${eo.mealPrice} ฿${eggText}${drinkText} = ไม่เกิน ${Math.round(eo.dailyTotal)} ฿/วัน`);
+        bullets.push(`สิ่งที่ต้องคุมทุกวัน: ${eo.mealBreakdownText}${drinkText} = ไม่เกิน ${Math.round(eo.dailyTotal)} ฿/วัน`);
         if (lastCalc.hasNutrition && lastCalc.targetKcal) {
             bullets.push(`เทียบเป้าหุ่นของคุณ: แผนข้าวร้านได้ ~${eo.estDailyKcal.toLocaleString('th-TH')} kcal / โปรตีน ~${eo.estDailyProtein} g (เป้าของคุณ ${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal / โปรตีน ${lastCalc.proteinG} g)`);
         }

@@ -42,28 +42,31 @@ function getCheapestStore(item) {
     return { key, name: STORE_LABELS[key] || key, price };
 }
 
-function getEffectiveStorePrice(item, selectedStore = 'all') {
+function getEffectiveStorePrice(item, selectedStores = 'all') {
     if (!item || !item.prices) return null;
-    if (!selectedStore || selectedStore === 'all') {
+    if (!selectedStores || selectedStores === 'all') {
         return getCheapestStore(item);
     }
-    const price = item.prices[selectedStore];
-    if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
-        return { key: selectedStore, name: STORE_LABELS[selectedStore] || selectedStore, price };
-    }
-    return null;
+    const allowed = Array.isArray(selectedStores) ? selectedStores : [selectedStores];
+    const entries = allowed
+        .map(key => [key, item.prices[key]])
+        .filter(([, p]) => typeof p === 'number' && Number.isFinite(p) && p > 0);
+    if (entries.length === 0) return null;
+    entries.sort((a, b) => a[1] - b[1]);
+    const [key, price] = entries[0];
+    return { key, name: STORE_LABELS[key] || key, price };
 }
 
 function isPackItem(item) {
     return Boolean(item && item.packType === 'pack');
 }
 
-function getGroupOptions(priceData, groupId, selectedStore = 'all') {
+function getGroupOptions(priceData, groupId, selectedStores = 'all') {
     if (!priceData || !Array.isArray(priceData.items)) return [];
     return priceData.items
         .filter(i => i.group === groupId)
         .map(item => {
-            const best = getEffectiveStorePrice(item, selectedStore);
+            const best = getEffectiveStorePrice(item, selectedStores);
             if (!best) return null;
             const baseAmount = Number(item.baseAmount) > 0 ? Number(item.baseAmount) : 1;
             return {
@@ -383,10 +386,19 @@ function computeBudgetAndNutrition(state) {
     };
 }
 
+const PROTEIN_META = {
+    chicken_breast: { label: 'อกไก่ดิบ (ลอกหนัง)', proteinPerKg: 230 },
+    pork_loin: { label: 'หมูสันนอก (ไขมันต่ำ)', proteinPerKg: 210 },
+    pork_tenderloin: { label: 'หมูสันใน (นุ่ม ลีน)', proteinPerKg: 210 },
+    pork_mince: { label: 'หมูสับ / หมูบด (ติดมันน้อย)', proteinPerKg: 180 },
+    seafood: { label: 'อาหารทะเล (ปลา/กุ้ง/ปลาหมึก)', proteinPerKg: 190 }
+};
+
 /**
  * แปลงเป้าหมายสารอาหารเป็นรายการวัตถุดิบหลักและต้นทุนจริงจากแบรนด์ที่ถูกที่สุด
+ * รองรับการเลือกโปรตีนหลัก: mixed | chicken_breast | pork_loin | pork_tenderloin | pork_mince | seafood
  */
-function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
+function computeShoppingPlan(nutrition, priceData, selectedStore = 'all', proteinChoice = 'mixed') {
     const eggsPerDay = 3;
     const cannedPerDay = 0.5;
     const cabbageKgPerDay = 0.2;
@@ -394,48 +406,97 @@ function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
 
     const baseProtein = (eggsPerDay * 6.3) + (cannedPerDay * 18) + (riceKgPerDay * 10 * 7) + (cabbageKgPerDay * 10 * 1.3);
     const remainingProtein = Math.max(0, nutrition.proteinG - baseProtein);
-    const chickenKgPerDay = remainingProtein / 230;
 
-    const chickenOpts = getGroupOptions(priceData, 'chicken_breast', selectedStore);
     const eggOpts = getGroupOptions(priceData, 'eggs', selectedStore);
     const riceOpts = getGroupOptions(priceData, 'rice', selectedStore);
     const cannedOpts = getGroupOptions(priceData, 'canned_fish', selectedStore);
     const cabbageOpts = getGroupOptions(priceData, 'cabbage', selectedStore);
 
-    const chickenPick = chickenOpts[0] || null;
     const eggPick = eggOpts[0] || null;
     const ricePick = riceOpts[0] || null;
     const cannedPick = cannedOpts[0] || null;
     const cabbagePick = cabbageOpts[0] || null;
 
-    if (!chickenPick || !eggPick || !ricePick || !cannedPick || !cabbagePick) {
+    if (!eggPick || !ricePick || !cannedPick || !cabbagePick) {
         return null;
     }
-
-    const dailyCost =
-        (chickenKgPerDay * chickenPick.unitPrice) +
-        (eggsPerDay * eggPick.unitPrice) +
-        (riceKgPerDay * ricePick.unitPrice) +
-        (cannedPerDay * cannedPick.unitPrice) +
-        (cabbageKgPerDay * cabbagePick.unitPrice);
 
     const formatAlternatives = (opts) => opts.slice(1, 3).map(o =>
         `${o.item.brand} ${fmtPriceNum(o.best.price)} ฿/${o.item.unit} (${o.best.name})`
     );
 
-    const plan = [
-        {
-            name: 'อกไก่ดิบ (ลอกหนัง)',
-            brandLabel: `${chickenPick.item.brand} — ${chickenPick.item.name} (${fmtPriceNum(chickenPick.best.price)} ฿ / ${chickenPick.item.unit})`,
-            alternatives: formatAlternatives(chickenOpts),
-            dailyQty: chickenKgPerDay,
+    const buildProteinRow = (groupId, proteinTargetG) => {
+        const opts = getGroupOptions(priceData, groupId, selectedStore);
+        const pick = opts[0] || null;
+        if (!pick || proteinTargetG <= 0) return null;
+        const meta = PROTEIN_META[groupId] || PROTEIN_META.chicken_breast;
+        const kgPerDay = proteinTargetG / meta.proteinPerKg;
+        return {
+            name: meta.label,
+            storageType: 'fresh',
+            brandLabel: `${pick.item.brand} — ${pick.item.name} (${fmtPriceNum(pick.best.price)} ฿ / ${pick.item.unit})`,
+            alternatives: formatAlternatives(opts),
+            dailyQty: kgPerDay,
             unit: 'กก.',
-            costPerUnit: chickenPick.unitPrice,
-            store: chickenPick.best.name,
-            macro: `โปรตีน ~${Math.round(chickenKgPerDay * 230)} g`
-        },
+            costPerUnit: pick.unitPrice,
+            store: pick.best.name,
+            macro: `โปรตีน ~${Math.round(kgPerDay * meta.proteinPerKg)} g`
+        };
+    };
+
+    const proteinRows = [];
+    let proteinNote = '';
+
+    if (proteinChoice === 'mixed') {
+        const shares = [
+            { group: 'chicken_breast', ratio: 0.40 },
+            { group: 'pork_loin', fallback: 'pork_mince', ratio: 0.35 },
+            { group: 'seafood', ratio: 0.25 }
+        ];
+        shares.forEach(s => {
+            let row = buildProteinRow(s.group, remainingProtein * s.ratio);
+            if (!row && s.fallback) {
+                row = buildProteinRow(s.fallback, remainingProtein * s.ratio);
+            }
+            if (row) proteinRows.push(row);
+        });
+    } else {
+        const targetGroup = PROTEIN_META[proteinChoice] ? proteinChoice : 'chicken_breast';
+        let row = buildProteinRow(targetGroup, remainingProtein);
+        if (!row) {
+            // Fallback เมื่อห้างที่เลือกไม่มีเนื้อสดชนิดนั้น (เช่น 7-Eleven ไม่มีหมูสันนอกสด)
+            const fallbackOrder = ['pork_mince', 'seafood', 'chicken_breast'];
+            for (const fb of fallbackOrder) {
+                row = buildProteinRow(fb, remainingProtein);
+                if (row) {
+                    const storeName = Array.isArray(selectedStore)
+                        ? selectedStore.map(k => STORE_LABELS[k] || k).join(' / ')
+                        : (selectedStore === 'all' ? 'ห้างที่เลือก' : (STORE_LABELS[selectedStore] || selectedStore));
+                    proteinNote = `${storeName} ไม่มี${PROTEIN_META[targetGroup].label} ระบบจึงสลับใช้${PROTEIN_META[fb].label}ที่มีขายในร้านแทน`;
+                    break;
+                }
+            }
+        }
+        if (row) proteinRows.push(row);
+    }
+
+    if (remainingProtein > 0 && proteinRows.length === 0) {
+        return null;
+    }
+
+    const proteinDailyCost = proteinRows.reduce((sum, r) => sum + (r.dailyQty * r.costPerUnit), 0);
+    const dailyCost =
+        proteinDailyCost +
+        (eggsPerDay * eggPick.unitPrice) +
+        (riceKgPerDay * ricePick.unitPrice) +
+        (cannedPerDay * cannedPick.unitPrice) +
+        (cabbageKgPerDay * cabbagePick.unitPrice);
+
+    const plan = [
+        ...proteinRows,
         {
             name: 'ไข่ไก่สด เบอร์ 2',
+            storageType: 'fresh',
             brandLabel: `${eggPick.item.brand} — ${eggPick.item.name} (${fmtPriceNum(eggPick.best.price)} ฿ / ${eggPick.item.unit})`,
             alternatives: formatAlternatives(eggOpts),
             dailyQty: eggsPerDay,
@@ -446,6 +507,7 @@ function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
         },
         {
             name: 'ข้าวสารดิบ',
+            storageType: 'dry',
             brandLabel: `${ricePick.item.brand} — ${ricePick.item.name} (${fmtPriceNum(ricePick.best.price)} ฿ / ${ricePick.item.unit})`,
             alternatives: formatAlternatives(riceOpts),
             dailyQty: riceKgPerDay,
@@ -456,6 +518,7 @@ function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
         },
         {
             name: 'ปลากระป๋องในซอสมะเขือเทศ',
+            storageType: 'dry',
             brandLabel: `${cannedPick.item.brand} — ${cannedPick.item.name} (${fmtPriceNum(cannedPick.best.price)} ฿ / ${cannedPick.item.unit})`,
             alternatives: formatAlternatives(cannedOpts),
             dailyQty: cannedPerDay,
@@ -466,6 +529,7 @@ function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
         },
         {
             name: 'กะหล่ำปลีสด',
+            storageType: 'fresh',
             brandLabel: `${cabbagePick.item.brand} (${fmtPriceNum(cabbagePick.best.price)} ฿ / ${cabbagePick.item.unit})`,
             alternatives: formatAlternatives(cabbageOpts),
             dailyQty: cabbageKgPerDay,
@@ -476,5 +540,5 @@ function computeShoppingPlan(nutrition, priceData, selectedStore = 'all') {
         }
     ].filter(item => item.dailyQty > 0.001);
 
-    return { dailyCost, plan };
+    return { dailyCost, plan, proteinNote };
 }

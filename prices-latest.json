@@ -453,9 +453,25 @@
       }
     },
     {
+      "id": "pork_aro",
+      "group": "pork_mince",
+      "groupLabel": "หมูสับ / หมูบด (ติดมันน้อย)",
+      "category": "essential",
+      "brand": "aro",
+      "name": "หมูบดติดมันน้อยสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": null,
+        "makro": 139,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
       "id": "pork_cp",
       "group": "pork_mince",
-      "groupLabel": "หมูบด (ติดมันน้อย)",
+      "groupLabel": "หมูสับ / หมูบด (ติดมันน้อย)",
       "category": "essential",
       "brand": "CP",
       "name": "หมูบดติดมันน้อย",
@@ -471,7 +487,7 @@
     {
       "id": "pork_betagro",
       "group": "pork_mince",
-      "groupLabel": "หมูบด (ติดมันน้อย)",
+      "groupLabel": "หมูสับ / หมูบด (ติดมันน้อย)",
       "category": "essential",
       "brand": "Betagro",
       "name": "หมูบดอนามัย",
@@ -482,6 +498,182 @@
         "makro": 155,
         "seven": null,
         "cj": 159
+      }
+    },
+    {
+      "id": "pork_loin_aro",
+      "group": "pork_loin",
+      "groupLabel": "หมูสันนอก (ไขมันต่ำ)",
+      "category": "essential",
+      "brand": "aro",
+      "name": "หมูสันนอกสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": null,
+        "makro": 149,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "pork_loin_cp",
+      "group": "pork_loin",
+      "groupLabel": "หมูสันนอก (ไขมันต่ำ)",
+      "category": "essential",
+      "brand": "CP",
+      "name": "หมูสันนอกอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 165,
+        "makro": 155,
+        "seven": null,
+        "cj": 159
+      }
+    },
+    {
+      "id": "pork_loin_betagro",
+      "group": "pork_loin",
+      "groupLabel": "หมูสันนอก (ไขมันต่ำ)",
+      "category": "essential",
+      "brand": "Betagro",
+      "name": "หมูสันนอกอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 169,
+        "makro": 159,
+        "seven": null,
+        "cj": 165
+      }
+    },
+    {
+      "id": "pork_tenderloin_aro",
+      "group": "pork_tenderloin",
+      "groupLabel": "หมูสันใน (นุ่ม ลีน)",
+      "category": "essential",
+      "brand": "aro",
+      "name": "หมูสันในสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": null,
+        "makro": 159,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "pork_tenderloin_cp",
+      "group": "pork_tenderloin",
+      "groupLabel": "หมูสันใน (นุ่ม ลีน)",
+      "category": "essential",
+      "brand": "CP",
+      "name": "หมูสันในอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 175,
+        "makro": 165,
+        "seven": null,
+        "cj": 169
+      }
+    },
+    {
+      "id": "pork_tenderloin_betagro",
+      "group": "pork_tenderloin",
+      "groupLabel": "หมูสันใน (นุ่ม ลีน)",
+      "category": "essential",
+      "brand": "Betagro",
+      "name": "หมูสันในอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 179,
+        "makro": 169,
+        "seven": null,
+        "cj": 175
+      }
+    },
+    {
+      "id": "seafood_dolly_aro",
+      "group": "seafood",
+      "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
+      "category": "essential",
+      "brand": "aro",
+      "name": "เนื้อปลาดอลลี่แล่แช่แข็ง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": null,
+        "makro": 129,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "seafood_dolly_lotus",
+      "group": "seafood",
+      "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
+      "category": "essential",
+      "brand": "Lotus's",
+      "name": "เนื้อปลาดอลลี่แล่แช่แข็ง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 139,
+        "makro": null,
+        "seven": null,
+        "cj": 145
+      }
+    },
+    {
+      "id": "seafood_saba_fresh",
+      "group": "seafood",
+      "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
+      "category": "essential",
+      "brand": "ปลาซาบะนอร์เวย์",
+      "name": "เนื้อปลาซาบะแล่สด / แช่แข็ง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 149,
+        "makro": 135,
+        "seven": 179,
+        "cj": 145
+      }
+    },
+    {
+      "id": "seafood_squid_fresh",
+      "group": "seafood",
+      "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
+      "category": "essential",
+      "brand": "อาหารทะเลสด",
+      "name": "ปลาหมึกกล้วยสด / แช่แข็ง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 219,
+        "makro": 199,
+        "seven": null,
+        "cj": 209
+      }
+    },
+    {
+      "id": "seafood_shrimp_cp",
+      "group": "seafood",
+      "groupLabel": "อาหารทะเล (ปลา / กุ้ง / ปลาหมึก)",
+      "category": "essential",
+      "brand": "CP",
+      "name": "กุ้งขาวแวนนาไมสด / แช่แข็ง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 239,
+        "makro": 219,
+        "seven": null,
+        "cj": 229
       }
     },
     {

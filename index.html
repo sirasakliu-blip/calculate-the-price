@@ -62,19 +62,24 @@
             </button>
         </div>
 
-        <!-- Store Selector Bar -->
-        <div class="mb-6 bg-surface border border-line rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <span class="text-xs font-semibold text-ink">ห้างที่สะดวกซื้อ</span>
-                <span id="store-mode-hint" class="text-xs text-muted ml-2">เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง</span>
+        <!-- Store Mode & Supermarket Selector Bar -->
+        <div class="mb-6 bg-surface border border-line rounded-lg px-4 py-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-ink">รูปแบบการไปซื้อของ</span>
+                    <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
+                        <button id="mode-multi" onclick="setStoreMode('multi')" class="px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition">เทียบหลายห้าง (เอาถูกสุด)</button>
+                        <button id="mode-single" onclick="setStoreMode('single')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">ซื้อห้างเดียวจบ (ประหยัดค่าน้ำมัน)</button>
+                    </div>
+                </div>
+                <div class="inline-flex flex-wrap gap-1.5 text-xs font-medium">
+                    <button id="store-lotus" onclick="toggleStore('lotus')" class="px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">Lotus's</button>
+                    <button id="store-makro" onclick="toggleStore('makro')" class="px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">Makro</button>
+                    <button id="store-seven" onclick="toggleStore('seven')" class="px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">7-Eleven</button>
+                    <button id="store-cj" onclick="toggleStore('cj')" class="px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">CJ More</button>
+                </div>
             </div>
-            <div class="inline-flex flex-wrap border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
-                <button id="store-all" onclick="setSelectedStore('all')" class="px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition">ทุกห้าง (ถูกสุด)</button>
-                <button id="store-lotus" onclick="setSelectedStore('lotus')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">Lotus's</button>
-                <button id="store-makro" onclick="setSelectedStore('makro')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">Makro</button>
-                <button id="store-seven" onclick="setSelectedStore('seven')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">7-Eleven</button>
-                <button id="store-cj" onclick="setSelectedStore('cj')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">CJ More</button>
-            </div>
+            <p id="store-mode-hint" class="text-xs text-muted leading-relaxed">เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง (กดชื่อห้างเพื่อเลือกเฉพาะห้างที่ใกล้บ้านคุณ)</p>
         </div>
 
         <!-- TAB 1: คำนวณงบ & เป้าหมาย -->
@@ -368,9 +373,28 @@
                     <!-- Period Switcher -->
                     <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
                         <button id="period-day" onclick="setPlanPeriod('day')" class="px-3 py-1.5 rounded text-muted hover:text-ink transition">รายวัน</button>
-                        <button id="period-week" onclick="setPlanPeriod('week')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line transition">7 วัน</button>
-                        <button id="period-month" onclick="setPlanPeriod('month')" class="px-3 py-1.5 rounded text-muted hover:text-ink transition">30 วัน</button>
+                        <button id="period-week" onclick="setPlanPeriod('week')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line transition">รายสัปดาห์ (7 วัน)</button>
+                        <button id="period-month" onclick="setPlanPeriod('month')" class="px-3 py-1.5 rounded text-muted hover:text-ink transition">รายเดือน (แบ่ง 4 รอบ)</button>
                     </div>
+                </div>
+
+                <!-- Main Protein Selector -->
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line">
+                    <span class="text-xs font-semibold text-ink">เลือกโปรตีนหลักรอบนี้</span>
+                    <div class="inline-flex flex-wrap border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
+                        <button id="protein-mixed" onclick="setProteinChoice('mixed')" class="px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition">สลับไก่+หมู+ทะเล (ไม่เบื่อ)</button>
+                        <button id="protein-chicken_breast" onclick="setProteinChoice('chicken_breast')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">อกไก่</button>
+                        <button id="protein-pork_loin" onclick="setProteinChoice('pork_loin')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">หมูสันนอก</button>
+                        <button id="protein-pork_tenderloin" onclick="setProteinChoice('pork_tenderloin')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">หมูสันใน</button>
+                        <button id="protein-pork_mince" onclick="setProteinChoice('pork_mince')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">หมูสับ</button>
+                        <button id="protein-seafood" onclick="setProteinChoice('seafood')" class="px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition">อาหารทะเล</button>
+                    </div>
+                </div>
+                <div id="plan-protein-note" class="hidden mb-4 text-xs text-amber-700 bg-amber-50/60 border border-amber-300 rounded-md px-3.5 py-2 leading-relaxed"></div>
+
+                <!-- Weekly Freshness Tip Banner -->
+                <div id="plan-freshness-notice" class="hidden mb-5 text-xs text-ink bg-brandSoft border border-brandBorder rounded-md px-3.5 py-2.5 leading-relaxed">
+                    <!-- Filled by JS -->
                 </div>
 
                 <!-- Summary Metrics -->
@@ -411,9 +435,11 @@
                     <p>ข้อมูลโภชนาการอ้างอิงต่อ 100 กรัม (ดิบ/มาตรฐาน):</p>
                     <p class="hidden sm:block">&nbsp;</p>
                     <p>อกไก่ลอกหนัง: 110 kcal, โปรตีน 23g, คาร์บ 0g, ไขมัน 1.5g</p>
-                    <p>ไข่ไก่ (1 ฟอง ~50g): 72 kcal, โปรตีน 6.3g, คาร์บ 0.4g, ไขมัน 4.8g</p>
-                    <p>ข้าวสารดิบ: 360 kcal, โปรตีน 7g, คาร์บ 79g, ไขมัน 0.6g</p>
-                    <p>ปลากระป๋อง (~90g เนื้อปลา): 140 kcal, โปรตีน 18g, คาร์บ 4g, ไขมัน 6g</p>
+                    <p>หมูสันนอก / สันใน: 120–143 kcal, โปรตีน 21g, ไขมัน 3–5g</p>
+                    <p>หมูสับติดมันน้อย: 200 kcal, โปรตีน 18g, ไขมัน 13g</p>
+                    <p>ปลาดอลลี่ / ซาบะ / กุ้ง: 90–140 kcal, โปรตีน 18–20g</p>
+                    <p>ไข่ไก่ (1 ฟอง ~50g): 72 kcal, โปรตีน 6.3g, ไขมัน 4.8g</p>
+                    <p>ข้าวสารดิบ: 360 kcal, โปรตีน 7g, คาร์บ 79g | ปลากระป๋อง: โปรตีน 18g</p>
                 </div>
             </div>
 

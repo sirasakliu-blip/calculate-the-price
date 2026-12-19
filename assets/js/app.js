@@ -17,7 +17,9 @@ const DEFAULT_STATE = {
     targetWeight: null,
     pace: 'standard',
     planPeriod: 'week',
-    selectedStore: 'all',
+    storeMode: 'multi',
+    selectedStores: ['lotus', 'makro', 'seven', 'cj'],
+    proteinChoice: 'mixed',
     packFilter: 'all',
     dessertPicks: {},
     treatCategory: 'all',
@@ -42,10 +44,18 @@ function sanitizeState(raw) {
     const validGoals = ['cut', 'maintain', 'bulk'];
     const validPaces = ['slow', 'standard', 'fast'];
     const validPeriods = ['day', 'week', 'month'];
-    const validStores = ['all', 'lotus', 'makro', 'seven', 'cj'];
+    const allStoreKeys = ['lotus', 'makro', 'seven', 'cj'];
+    const validProteins = ['mixed', 'chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood'];
     const validPackFilters = ['all', 'single', 'pack'];
     const validCategories = ['all', 'essential', 'dessert', 'drink', 'noodle'];
     const validTreatCategories = ['all', 'dessert', 'drink', 'noodle'];
+
+    const storeMode = merged.storeMode === 'single' ? 'single' : 'multi';
+    let cleanStores = Array.isArray(merged.selectedStores)
+        ? [...new Set(merged.selectedStores.filter(k => allStoreKeys.includes(k)))]
+        : [...allStoreKeys];
+    if (cleanStores.length === 0) cleanStores = storeMode === 'single' ? ['lotus'] : [...allStoreKeys];
+    if (storeMode === 'single') cleanStores = [cleanStores[0]];
 
     const cleanPicks = {};
     if (merged.dessertPicks && typeof merged.dessertPicks === 'object') {
@@ -74,7 +84,9 @@ function sanitizeState(raw) {
         targetWeight: parseOptionalNum(merged.targetWeight, 25, 250),
         pace: validPaces.includes(merged.pace) ? merged.pace : 'standard',
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
-        selectedStore: validStores.includes(merged.selectedStore) ? merged.selectedStore : DEFAULT_STATE.selectedStore,
+        storeMode,
+        selectedStores: cleanStores,
+        proteinChoice: validProteins.includes(merged.proteinChoice) ? merged.proteinChoice : DEFAULT_STATE.proteinChoice,
         packFilter: validPackFilters.includes(merged.packFilter) ? merged.packFilter : DEFAULT_STATE.packFilter,
         dessertPicks: cleanPicks,
         treatCategory: validTreatCategories.includes(merged.treatCategory) ? merged.treatCategory : DEFAULT_STATE.treatCategory,
@@ -131,7 +143,8 @@ function syncInputs() {
     document.getElementById('in-pace').value = state.pace;
     updateTargetWeightVisibility();
     setPlanPeriod(state.planPeriod, false);
-    setSelectedStore(state.selectedStore, false);
+    renderStoreSelectorUI();
+    setProteinChoice(state.proteinChoice, false);
     setPackFilter(state.packFilter, false);
     setTreatCategory(state.treatCategory, false);
     setPriceCategory(state.priceCategory, false);
@@ -165,31 +178,111 @@ function setPlanPeriod(period, shouldRender = true) {
     }
 }
 
-function setSelectedStore(storeKey, shouldRender = true) {
-    const validStore = ['all', 'lotus', 'makro', 'seven', 'cj'].includes(storeKey) ? storeKey : 'all';
-    state.selectedStore = validStore;
-    ['all', 'lotus', 'makro', 'seven', 'cj'].forEach(s => {
-        const btn = document.getElementById('store-' + s);
+function getActiveStoresParam() {
+    if (!Array.isArray(state.selectedStores) || state.selectedStores.length === 0) {
+        return ['lotus', 'makro', 'seven', 'cj'];
+    }
+    return state.selectedStores;
+}
+
+function renderStoreSelectorUI(weeklySingleCost = null, weeklyAllCost = null) {
+    ['multi', 'single'].forEach(m => {
+        const btn = document.getElementById('mode-' + m);
         if (!btn) return;
-        btn.className = s === validStore
+        btn.className = m === state.storeMode
             ? 'px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition'
             : 'px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition';
     });
 
-    const hintEl = document.getElementById('store-mode-hint');
-    if (hintEl) {
-        hintEl.textContent = validStore === 'all'
-            ? 'เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง'
-            : `คำนวณและแสดงเฉพาะสินค้าที่มีขายใน ${STORE_LABELS[validStore]}`;
-    }
+    const active = getActiveStoresParam();
+    ['lotus', 'makro', 'seven', 'cj'].forEach(s => {
+        const btn = document.getElementById('store-' + s);
+        if (!btn) return;
+        const isSelected = active.includes(s);
+        btn.className = isSelected
+            ? 'px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-3 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+    });
 
+    const hintEl = document.getElementById('store-mode-hint');
+    if (!hintEl) return;
+
+    if (state.storeMode === 'single') {
+        const storeName = STORE_LABELS[active[0]] || active[0];
+        if (weeklySingleCost !== null && weeklyAllCost !== null) {
+            const extra = Math.round(weeklySingleCost - weeklyAllCost);
+            if (extra <= 0) {
+                hintEl.textContent = `โหมดซื้อห้างเดียวจบ: ${storeName} (~${Math.round(weeklySingleCost).toLocaleString('th-TH')} ฿/สัปดาห์) เป็นห้างที่ถูกที่สุดอยู่แล้ว ทั้งประหยัดเงินและประหยัดค่าน้ำมัน`;
+            } else {
+                hintEl.textContent = `โหมดซื้อห้างเดียวจบ: ${storeName} (~${Math.round(weeklySingleCost).toLocaleString('th-TH')} ฿/สัปดาห์) ต่างจากแยกซื้อหลายห้าง +${extra.toLocaleString('th-TH')} ฿/สัปดาห์ แต่ช่วยประหยัดค่าน้ำมันและเวลาเดินทาง`;
+            }
+        } else {
+            hintEl.textContent = `โหมดซื้อห้างเดียวจบ: คำนวณและแสดงเฉพาะสินค้าที่มีขายใน ${storeName} เพื่อช่วยประหยัดค่าน้ำมันและเวลาเดินทาง`;
+        }
+    } else {
+        const names = active.map(k => STORE_LABELS[k] || k).join(', ');
+        hintEl.textContent = `โหมดเทียบหลายห้าง (${active.length} ห้าง): เทียบราคาถูกที่สุดจาก ${names} — กดชื่อห้างเพื่อเลือกเฉพาะห้างที่สะดวกเดินทาง`;
+    }
+}
+
+function setStoreMode(mode) {
+    const validMode = mode === 'single' ? 'single' : 'multi';
+    state.storeMode = validMode;
+    if (validMode === 'single') {
+        const current = getActiveStoresParam();
+        state.selectedStores = [current.includes('lotus') ? 'lotus' : current[0]];
+    } else {
+        if (state.selectedStores.length <= 1) {
+            state.selectedStores = ['lotus', 'makro', 'seven', 'cj'];
+        }
+    }
+    saveState();
+    renderStoreSelectorUI();
+    calculateAll();
+    renderPriceTable();
+    if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+        renderShoppingList();
+    }
+}
+
+function toggleStore(storeKey) {
+    if (!['lotus', 'makro', 'seven', 'cj'].includes(storeKey)) return;
+    if (state.storeMode === 'single') {
+        state.selectedStores = [storeKey];
+    } else {
+        const exists = state.selectedStores.includes(storeKey);
+        if (exists) {
+            if (state.selectedStores.length > 1) {
+                state.selectedStores = state.selectedStores.filter(s => s !== storeKey);
+            }
+        } else {
+            state.selectedStores = [...state.selectedStores, storeKey];
+        }
+    }
+    saveState();
+    renderStoreSelectorUI();
+    calculateAll();
+    renderPriceTable();
+    if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+        renderShoppingList();
+    }
+}
+
+function setProteinChoice(choice, shouldRender = true) {
+    const validChoices = ['mixed', 'chicken_breast', 'pork_loin', 'pork_tenderloin', 'pork_mince', 'seafood'];
+    const validChoice = validChoices.includes(choice) ? choice : 'mixed';
+    state.proteinChoice = validChoice;
+    validChoices.forEach(c => {
+        const btn = document.getElementById('protein-' + c);
+        if (!btn) return;
+        btn.className = c === validChoice
+            ? 'px-3 py-1 rounded bg-surface text-ink border border-line font-semibold transition'
+            : 'px-3 py-1 rounded text-muted hover:text-ink border border-transparent transition';
+    });
     if (shouldRender) {
         saveState();
         calculateAll();
-        renderPriceTable();
-        if (!document.getElementById('tab-plan').classList.contains('hidden')) {
-            renderShoppingList();
-        }
+        renderShoppingList();
     }
 }
 
@@ -462,7 +555,15 @@ function calculateAll() {
     }
 
     // 3. Shopping Plan & Reality Check
-    const shopping = computeShoppingPlan(result, priceData, state.selectedStore);
+    const activeStores = getActiveStoresParam();
+    const shopping = computeShoppingPlan(result, priceData, activeStores, state.proteinChoice);
+    const allStoresShopping = state.storeMode === 'single'
+        ? computeShoppingPlan(result, priceData, 'all', state.proteinChoice)
+        : null;
+    renderStoreSelectorUI(
+        shopping ? shopping.dailyCost * 7 : null,
+        allStoresShopping ? allStoresShopping.dailyCost * 7 : null
+    );
 
     if (!shopping) {
         lastCalc = { hasBudget: result.hasBudget, hasNutrition: true, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
@@ -488,7 +589,8 @@ function calculateAll() {
         hasNutrition: true,
         dailyBudget: result.dailyBudget,
         dailyCost: shopping.dailyCost,
-        plan: shopping.plan
+        plan: shopping.plan,
+        proteinNote: shopping.proteinNote || ''
     };
 
     const diff = result.dailyBudget - shopping.dailyCost;
@@ -508,10 +610,13 @@ function calculateAll() {
         rcStatus.className = 'text-xs font-medium text-amber-700';
         rcMsg.textContent = `ต้นทุนวัตถุดิบจริงเพื่อให้ได้โปรตีน ${result.proteinG} กรัม/วัน อยู่ที่ประมาณ ${Math.round(shopping.dailyCost)} บาท/วัน ซึ่งเกินงบที่คุณมีอยู่ ${Math.round(Math.abs(diff))} บาท/วัน แนะนำให้ปรับลดสัดส่วนโปรตีนลงชั่วคราวหรือเพิ่มงบค่าอาหาร`;
     } else {
+        const weeklyBudgetRounded = Math.round(result.dailyBudget * 7);
+        const weeklyCostRounded = Math.round(shopping.dailyCost * 7);
+        const weeklyDiffRounded = Math.round(diff * 7);
         rcBox.className = 'bg-surface border border-brandBorder rounded-lg p-5';
         rcStatus.textContent = 'ใช้งานได้จริง';
         rcStatus.className = 'text-xs font-medium text-brandHover';
-        rcMsg.textContent = `งบ ${Math.round(result.dailyBudget)} บาท/วัน เพียงพอสำหรับแผนอาหารตามเป้าหมาย (ต้นทุนเฉลี่ย ${Math.round(shopping.dailyCost)} บาท/วัน) เหลือส่วนต่างประมาณ ${Math.round(diff)} บาท/วัน สำหรับเครื่องปรุง วัตถุดิบสลับเมนู หรือแบ่งเป็นงบของหวานและเครื่องดื่มในหน้าแผนอาหาร`;
+        rcMsg.textContent = `งบประมาณ ${weeklyBudgetRounded.toLocaleString('th-TH')} บาท/สัปดาห์ (${Math.round(result.dailyBudget)} บาท/วัน) เพียงพอสำหรับแผนอาหารตามเป้าหมาย (ต้นทุนของจำเป็น ~${weeklyCostRounded.toLocaleString('th-TH')} บาท/สัปดาห์) เหลือส่วนต่างสัปดาห์ละประมาณ ${weeklyDiffRounded.toLocaleString('th-TH')} บาท สำหรับเครื่องปรุง ของหวาน เครื่องดื่ม หรือมื้อสลับแก้เบื่อ`;
     }
 
     if (!document.getElementById('tab-plan').classList.contains('hidden')) {
@@ -521,7 +626,32 @@ function calculateAll() {
 
 function renderShoppingList() {
     const mult = state.planPeriod === 'day' ? 1 : (state.planPeriod === 'week' ? 7 : 30);
-    const labelText = state.planPeriod === 'day' ? 'รายวัน' : (state.planPeriod === 'week' ? '7 วัน' : '30 วัน');
+    const labelText = state.planPeriod === 'day' ? 'รายวัน' : (state.planPeriod === 'week' ? 'รายสัปดาห์ (7 วัน)' : 'รายเดือน (30 วัน)');
+
+    const proteinNoteEl = document.getElementById('plan-protein-note');
+    if (proteinNoteEl) {
+        if (lastCalc.proteinNote) {
+            proteinNoteEl.textContent = lastCalc.proteinNote;
+            proteinNoteEl.classList.remove('hidden');
+        } else {
+            proteinNoteEl.classList.add('hidden');
+        }
+    }
+
+    const freshnessNotice = document.getElementById('plan-freshness-notice');
+    if (freshnessNotice) {
+        if (!lastCalc.hasNutrition || !lastCalc.plan) {
+            freshnessNotice.classList.add('hidden');
+        } else if (state.planPeriod === 'month') {
+            freshnessNotice.classList.remove('hidden');
+            freshnessNotice.textContent = 'คำแนะนำการซื้อรายเดือน: ของสด (อกไก่ ไข่ไก่ ผักสด) ไม่ควรซื้อตุนทีเดียว 30 วันเพราะจะเน่าเสีย ระบบจึงแบ่งปริมาณซื้อจริงเป็น "รอบละ 7 วัน (4 รอบ/เดือน)" ให้คู่กับยอดรวมทั้งเดือน ส่วนของแห้ง (ข้าวสาร ปลากระป๋อง) สามารถซื้อยกถุง/ยกแพ็คตุนได้';
+        } else if (state.planPeriod === 'week') {
+            freshnessNotice.classList.remove('hidden');
+            freshnessNotice.textContent = 'รอบซื้อที่แนะนำ (7 วัน): เหมาะกับการซื้อของสด (อกไก่ ไข่ไก่ ผักสด) ใส่ตู้เย็นสัปดาห์ละ 1 ครั้ง เพื่อความสดใหม่ไม่เน่าเสีย ส่วนข้าวสารและปลากระป๋องสามารถซื้อยกถุง/ยกแพ็คเก็บไว้กินได้หลายสัปดาห์';
+        } else {
+            freshnessNotice.classList.add('hidden');
+        }
+    }
 
     const budgetTotal = (lastCalc.dailyBudget || 0) * mult;
     document.getElementById('plan-budget-label').textContent = `งบประมาณที่มี (${labelText})`;
@@ -579,12 +709,35 @@ function renderShoppingList() {
         }
     }
 
+    const fmtQty = (q, unit) => unit === 'ฟอง'
+        ? `${Math.ceil(q)} ${unit}`
+        : (unit === 'กระป๋อง' ? `${q.toFixed(1)} ${unit}` : `${q.toFixed(2)} ${unit}`);
+
     tbody.innerHTML = lastCalc.plan.map(item => {
         const qty = item.dailyQty * mult;
-        const qtyText = item.unit === 'ฟอง'
-            ? `${Math.ceil(qty)} ${item.unit}`
-            : (item.unit === 'กระป๋อง' ? `${qty.toFixed(1)} ${item.unit}` : `${qty.toFixed(2)} ${item.unit}`);
+        const weekQty = item.dailyQty * 7;
         const rowCost = qty * item.costPerUnit;
+        const isFresh = item.storageType === 'fresh';
+
+        const storageBadge = isFresh
+            ? '<span class="ml-1.5 text-[10px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-1.5 py-0.5 rounded">ของสด · ซื้อรายสัปดาห์</span>'
+            : '<span class="ml-1.5 text-[10px] font-medium text-muted bg-canvas border border-line px-1.5 py-0.5 rounded">ของแห้ง · ตุนได้</span>';
+
+        let qtyCellHtml = `<div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))}</div>`;
+        if (state.planPeriod === 'month') {
+            if (isFresh) {
+                qtyCellHtml = `
+                    <div class="font-semibold text-brandHover tabular whitespace-nowrap">รอบละ ${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
+                    <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">รวม 30 วัน: ${escapeHtml(fmtQty(qty, item.unit))}</div>
+                `;
+            } else {
+                qtyCellHtml = `
+                    <div class="font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(fmtQty(qty, item.unit))} (ตุนได้)</div>
+                    <div class="text-[11px] text-muted tabular whitespace-nowrap mt-0.5">เฉลี่ย ~${escapeHtml(fmtQty(weekQty, item.unit))} / สัปดาห์</div>
+                `;
+            }
+        }
+
         const altHtml = item.alternatives && item.alternatives.length > 0
             ? `<div class="text-[11px] text-muted mt-0.5">เทียบแบรนด์อื่น: ${escapeHtml(item.alternatives.join(' · '))}</div>`
             : '';
@@ -592,11 +745,11 @@ function renderShoppingList() {
         return `
             <tr class="hover:bg-canvas/60 transition align-top">
                 <td class="py-3 px-4">
-                    <div class="font-medium text-ink">${escapeHtml(item.name)}</div>
+                    <div class="font-medium text-ink">${escapeHtml(item.name)}${storageBadge}</div>
                     <div class="text-xs text-brandHover font-medium mt-0.5">แนะนำ: ${escapeHtml(item.brandLabel)}</div>
                     ${altHtml}
                 </td>
-                <td class="py-3 px-4 font-semibold text-ink tabular whitespace-nowrap">${escapeHtml(qtyText)}</td>
+                <td class="py-3 px-4">${qtyCellHtml}</td>
                 <td class="py-3 px-4 text-xs text-muted whitespace-nowrap">${escapeHtml(item.macro)}</td>
                 <td class="py-3 px-4 text-xs text-brand font-medium whitespace-nowrap">${escapeHtml(item.store)}</td>
                 <td class="py-3 px-4 text-right font-semibold text-ink tabular whitespace-nowrap">${formatMoney(rowCost)}</td>
@@ -639,10 +792,15 @@ function renderDessertSection(surplusBudget, labelText) {
     const tableWrap = document.getElementById('dessert-table-wrap');
     const tbody = document.getElementById('dessert-picker-tbody');
 
-    const storeLabelText = state.selectedStore === 'all' ? 'ราคาถูกสุดรวม 4 ห้าง' : `ราคาที่ ${STORE_LABELS[state.selectedStore]}`;
+    const activeStores = getActiveStoresParam();
+    const storeLabelText = activeStores.length === 4
+        ? 'ราคาถูกสุดรวม 4 ห้าง'
+        : (activeStores.length === 1
+            ? `ราคาที่ ${STORE_LABELS[activeStores[0]]}`
+            : `ถูกสุดจาก ${activeStores.map(k => STORE_LABELS[k]).join(' / ')}`);
     subtitleEl.textContent = `จัดสรรของหวาน น้ำอัดลม น้ำหวาน หรือมาม่าแก้เบื่อข้าวจากงบส่วนต่างหลังซื้อวัตถุดิบหลักครบแล้ว (${labelText} · ${storeLabelText})`;
 
-    const desserts = getDessertItems().filter(item => getEffectiveStorePrice(item, state.selectedStore) !== null);
+    const desserts = getDessertItems().filter(item => getEffectiveStorePrice(item, activeStores) !== null);
 
     if (surplusBudget === null || desserts.length === 0) {
         clearBtn.classList.add('hidden');
@@ -661,7 +819,7 @@ function renderDessertSection(surplusBudget, labelText) {
     }
 
     const cheapestDessertPrice = desserts.reduce((min, item) => {
-        const best = getEffectiveStorePrice(item, state.selectedStore);
+        const best = getEffectiveStorePrice(item, activeStores);
         return best && best.price < min ? best.price : min;
     }, Infinity);
 
@@ -689,7 +847,7 @@ function renderDessertSection(surplusBudget, labelText) {
     let totalPickedQty = 0;
 
     const allRowsData = desserts.map(item => {
-        const best = getEffectiveStorePrice(item, state.selectedStore);
+        const best = getEffectiveStorePrice(item, activeStores);
         const qty = Number(state.dessertPicks[item.id]) || 0;
         const price = best ? best.price : 0;
         pickedCost += qty * price;
@@ -798,13 +956,14 @@ function renderPriceTable() {
 
     updatedAtEl.textContent = `อัปเดตราคาล่าสุดจากระบบอัตโนมัติ: ${priceData.updatedAt || '-'}`;
 
+    const activeStores = getActiveStoresParam();
     const filteredItems = priceData.items.filter(item => {
         const cat = item.category || 'essential';
         const catOk = state.priceCategory === 'all' || cat === state.priceCategory;
         const packOk = state.packFilter === 'all'
             || (state.packFilter === 'pack' && isPackItem(item))
             || (state.packFilter === 'single' && !isPackItem(item));
-        const storeOk = state.selectedStore === 'all' || getEffectiveStorePrice(item, state.selectedStore) !== null;
+        const storeOk = getEffectiveStorePrice(item, activeStores) !== null;
         return catOk && packOk && storeOk;
     });
 
@@ -820,7 +979,7 @@ function renderPriceTable() {
     const bestIdByGroup = {};
     const groupIds = [...new Set(filteredItems.map(i => i.group).filter(Boolean))];
     groupIds.forEach(gid => {
-        const opts = getGroupOptions(priceData, gid, state.selectedStore);
+        const opts = getGroupOptions(priceData, gid, activeStores);
         if (opts.length > 1) {
             bestIdByGroup[gid] = opts[0].item.id;
         }
@@ -840,7 +999,7 @@ function renderPriceTable() {
             `);
         }
 
-        const best = getEffectiveStorePrice(item, state.selectedStore);
+        const best = getEffectiveStorePrice(item, activeStores);
         const cellStyle = (key) => best && key === best.key
             ? 'text-brandHover font-semibold bg-brandSoft'
             : 'text-ink';

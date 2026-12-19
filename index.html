@@ -34,14 +34,14 @@
             </div>
 
             <!-- Navigation Tabs -->
-            <nav class="flex gap-6 overflow-x-auto -mb-px" aria-label="Tabs">
-                <button id="tab-btn-calc" onclick="switchTab('calc')" class="tab-active whitespace-nowrap py-3 text-sm transition">
+            <nav class="flex gap-4 sm:gap-6 overflow-x-auto scroll-x-smooth no-scrollbar -mb-px" aria-label="Tabs">
+                <button id="tab-btn-calc" onclick="switchTab('calc')" class="tab-active whitespace-nowrap py-3 text-xs sm:text-sm transition">
                     คำนวณงบ &amp; เป้าหมาย
                 </button>
-                <button id="tab-btn-plan" onclick="switchTab('plan')" class="tab-inactive whitespace-nowrap py-3 text-sm transition">
+                <button id="tab-btn-plan" onclick="switchTab('plan')" class="tab-inactive whitespace-nowrap py-3 text-xs sm:text-sm transition">
                     แผนอาหาร &amp; ของต้องซื้อ
                 </button>
-                <button id="tab-btn-prices" onclick="switchTab('prices')" class="tab-inactive whitespace-nowrap py-3 text-sm transition">
+                <button id="tab-btn-prices" onclick="switchTab('prices')" class="tab-inactive whitespace-nowrap py-3 text-xs sm:text-sm transition">
                     เช็กราคา &amp; แบรนด์แนะนำ
                 </button>
             </nav>
@@ -49,7 +49,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+    <main class="max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 flex-1">
 
         <!-- Fallback Error Banner (shown only if prices-latest.json fails to load) -->
         <div id="price-error-banner" class="hidden mb-6 bg-surface border border-red-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
@@ -100,36 +100,36 @@
                             <div>
                                 <label for="in-income" class="block text-xs font-medium text-muted mb-1.5">รายรับต่อเดือน</label>
                                 <input id="in-income" type="number" min="0" step="100" oninput="onInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 15000">
+                                    class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 15000">
                             </div>
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label for="in-fixed" class="block text-xs font-medium text-muted mb-1.5">ค่าใช้จ่ายคงที่ (ห้อง/ไฟ/เน็ต)</label>
                                     <input id="in-fixed" type="number" min="0" step="100" oninput="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 5000">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 5000">
                                 </div>
                                 <div>
                                     <label for="in-savings" class="block text-xs font-medium text-muted mb-1.5">เป้าหมายเงินเก็บ/เดือน</label>
                                     <input id="in-savings" type="number" min="0" step="100" oninput="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 3000">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 3000">
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Body & Nutrition Form -->
-                    <div class="bg-surface border border-line rounded-lg p-5">
+                    <div class="bg-surface border border-line rounded-lg p-4 sm:p-5">
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-line">
                             <h2 class="text-sm font-semibold text-ink">ข้อมูลร่างกาย &amp; เป้าหมาย</h2>
                             <span class="text-[11px] text-muted">Mifflin-St Jeor</span>
                         </div>
 
                         <div class="space-y-3.5">
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label for="in-gender" class="block text-xs font-medium text-muted mb-1.5">เพศ</label>
                                     <select id="in-gender" onchange="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
                                         <option value="">-- เลือกเพศ --</option>
                                         <option value="male">ชาย</option>
                                         <option value="female">หญิง</option>
@@ -138,27 +138,27 @@
                                 <div>
                                     <label for="in-age" class="block text-xs font-medium text-muted mb-1.5">อายุ (ปี)</label>
                                     <input id="in-age" type="number" min="12" max="100" oninput="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่อายุ เช่น 24">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่อายุ เช่น 24">
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label for="in-weight" class="block text-xs font-medium text-muted mb-1.5">น้ำหนักปัจจุบัน (กก.)</label>
                                     <input id="in-weight" type="number" min="25" max="250" step="0.5" oninput="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่น้ำหนัก เช่น 60">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่น้ำหนัก เช่น 60">
                                 </div>
                                 <div>
                                     <label for="in-height" class="block text-xs font-medium text-muted mb-1.5">ส่วนสูง (ซม.)</label>
                                     <input id="in-height" type="number" min="100" max="230" oninput="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่ส่วนสูง เช่น 170">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่ส่วนสูง เช่น 170">
                                 </div>
                             </div>
 
                             <div>
                                 <label for="in-activity" class="block text-xs font-medium text-muted mb-1.5">ระดับกิจกรรมต่อสัปดาห์</label>
                                 <select id="in-activity" onchange="onInputChange()"
-                                    class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                    class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
                                     <option value="">-- เลือกระดับกิจกรรม --</option>
                                     <option value="1.2">นั่งทำงาน/เรียนอย่างเดียว (1.2)</option>
                                     <option value="1.375">ออกกำลังกายเบาๆ 1-3 วัน/สัปดาห์ (1.375)</option>
@@ -167,11 +167,11 @@
                                 </select>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label for="in-goal" class="block text-xs font-medium text-muted mb-1.5">เป้าหมายรูปร่าง</label>
                                     <select id="in-goal" onchange="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
                                         <option value="">-- เลือกเป้าหมาย --</option>
                                         <option value="cut">ลดน้ำหนัก</option>
                                         <option value="maintain">รักษาน้ำหนัก</option>
@@ -181,7 +181,7 @@
                                 <div>
                                     <label for="in-meals" class="block text-xs font-medium text-muted mb-1.5">จำนวนมื้อต่อวัน</label>
                                     <select id="in-meals" onchange="onInputChange()"
-                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
                                         <option value="">-- เลือกจำนวนมื้อ --</option>
                                         <option value="2">2 มื้อต่อวัน</option>
                                         <option value="3">3 มื้อต่อวัน</option>
@@ -191,16 +191,16 @@
 
                             <!-- Target Weight & Pace (Shown only when cut or bulk is selected) -->
                             <div id="target-weight-wrap" class="hidden pt-3 border-t border-line space-y-3">
-                                <div class="grid grid-cols-2 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label for="in-target-weight" class="block text-xs font-medium text-muted mb-1.5">น้ำหนักเป้าหมาย (กก.)</label>
                                         <input id="in-target-weight" type="number" min="25" max="250" step="0.5" oninput="onInputChange()"
-                                            class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่น้ำหนักที่ต้องการ">
+                                            class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่น้ำหนักที่ต้องการ">
                                     </div>
                                     <div>
                                         <label for="in-pace" class="block text-xs font-medium text-muted mb-1.5">ระดับความเร็ว</label>
                                         <select id="in-pace" onchange="onInputChange()"
-                                            class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                            class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
                                             <option value="slow">ค่อยเป็นค่อยไป</option>
                                             <option value="standard" selected>มาตรฐาน (แนะนำ)</option>
                                             <option value="fast">เข้มข้น</option>
@@ -225,7 +225,7 @@
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-4 mb-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
                             <div class="border border-line rounded-md p-3.5 bg-canvas">
                                 <p class="text-xs text-muted mb-1">ต่อเดือน (30 วัน)</p>
                                 <p id="out-budget-month" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</p>
@@ -250,7 +250,7 @@
                             <span id="out-per-meal-kcal" class="text-xs text-muted tabular">เฉลี่ย 0 kcal/มื้อ</span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-4 mb-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
                             <div class="border border-line rounded-md p-3 bg-canvas">
                                 <p class="text-[11px] text-muted">BMR (พื้นฐาน)</p>
                                 <p id="out-bmr" class="text-base font-semibold text-ink tabular mt-0.5">0 <span class="text-xs font-normal text-muted">kcal</span></p>
@@ -378,30 +378,40 @@
                     </div>
                 </div>
 
-                <!-- Flexible Main Ingredients Selector (+ Add / Remove freely) -->
-                <div class="mb-5 pb-4 border-b border-line space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-ink">เนื้อสัตว์ / โปรตีนหลัก (เลือกได้หลายอย่าง — กดเพื่อเพิ่ม/เอาออก)</span>
-                        <div class="inline-flex flex-wrap gap-1.5 text-xs font-medium">
-                            <button id="protein-chicken_breast" onclick="toggleProtein('chicken_breast')" class="px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">อกไก่</button>
-                            <button id="protein-pork_loin" onclick="toggleProtein('pork_loin')" class="px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">หมูสันนอก</button>
-                            <button id="protein-pork_tenderloin" onclick="toggleProtein('pork_tenderloin')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ หมูสันใน</button>
-                            <button id="protein-pork_mince" onclick="toggleProtein('pork_mince')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ หมูสับ</button>
-                            <button id="protein-seafood" onclick="toggleProtein('seafood')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ อาหารทะเล</button>
-                            <button id="protein-canned_tuna" onclick="toggleProtein('canned_tuna')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ทูน่ากระป๋อง</button>
+                <!-- Flexible Main Ingredients Selector (Unselected by default - User ticks freely) -->
+                <div class="mb-5 pb-4 border-b border-line space-y-3.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <span class="text-xs font-semibold text-ink">เนื้อสัตว์ / โปรตีนหลัก (กดเลือกเองได้หลายอย่าง)</span>
+                        <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+                            <button id="protein-chicken_breast" onclick="toggleProtein('chicken_breast')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ อกไก่</button>
+                            <button id="protein-pork_loin" onclick="toggleProtein('pork_loin')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ หมูสันนอก</button>
+                            <button id="protein-pork_tenderloin" onclick="toggleProtein('pork_tenderloin')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ หมูสันใน</button>
+                            <button id="protein-pork_mince" onclick="toggleProtein('pork_mince')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ หมูสับ</button>
+                            <button id="protein-seafood" onclick="toggleProtein('seafood')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ อาหารทะเล</button>
+                            <button id="protein-canned_tuna" onclick="toggleProtein('canned_tuna')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ทูน่ากระป๋อง</button>
                         </div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-ink">วัตถุดิบเสริม / ผัก / เครื่องปรุง (กด + เพิ่มเข้าแผนได้)</span>
-                        <div class="inline-flex flex-wrap gap-1.5 text-xs font-medium">
-                            <button id="extra-eggs" onclick="toggleExtra('eggs')" class="px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">ไข่ไก่</button>
-                            <button id="extra-rice" onclick="toggleExtra('rice')" class="px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">ข้าวสาร</button>
-                            <button id="extra-cabbage" onclick="toggleExtra('cabbage')" class="px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">กะหล่ำปลีสด</button>
-                            <button id="extra-canned_fish" onclick="toggleExtra('canned_fish')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ปลากระป๋อง</button>
-                            <button id="extra-chinese_cabbage" onclick="toggleExtra('chinese_cabbage')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ผักกาดขาว</button>
-                            <button id="extra-oil" onclick="toggleExtra('oil')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำมันพืช</button>
-                            <button id="extra-soy_sauce" onclick="toggleExtra('soy_sauce')" class="px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซีอิ๊วขาว</button>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <span class="text-xs font-semibold text-ink">ข้าว / ไข่ / ผักสด / อาหารกระป๋อง (กดเลือกเพิ่มเข้าแผน)</span>
+                        <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+                            <button id="extra-eggs" onclick="toggleExtra('eggs')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ไข่ไก่</button>
+                            <button id="extra-rice" onclick="toggleExtra('rice')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ข้าวสาร</button>
+                            <button id="extra-cabbage" onclick="toggleExtra('cabbage')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ กะหล่ำปลีสด</button>
+                            <button id="extra-chinese_cabbage" onclick="toggleExtra('chinese_cabbage')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ผักกาดขาว</button>
+                            <button id="extra-canned_fish" onclick="toggleExtra('canned_fish')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ปลากระป๋อง</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Separate Seasoning & Cooking Oil Zone -->
+                <div class="mb-5 bg-canvas border border-line rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div>
+                        <p class="text-xs font-semibold text-ink">โซนเครื่องปรุงและน้ำมันปรุงอาหาร (เลือกเฉพาะของที่บ้านหมด)</p>
+                        <p class="text-[11px] text-muted mt-0.5">แยกไว้ต่างหากเพื่อไม่ให้ปนกับอาหารหลัก หากมีติดบ้านอยู่แล้วไม่ต้องกดเลือก</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+                        <button id="extra-oil" onclick="toggleExtra('oil')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำมันพืช</button>
+                        <button id="extra-soy_sauce" onclick="toggleExtra('soy_sauce')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ ซีอิ๊วขาว / ซอสปรุงรส</button>
                     </div>
                 </div>
                 <div id="plan-protein-note" class="hidden mb-4 text-xs text-amber-700 bg-amber-50/60 border border-amber-300 rounded-md px-3.5 py-2 leading-relaxed"></div>
@@ -428,8 +438,8 @@
                 </div>
 
                 <!-- Shopping List Table -->
-                <div class="overflow-x-auto border border-line rounded-md">
-                    <table class="w-full text-left border-collapse">
+                <div class="overflow-x-auto scroll-x-smooth border border-line rounded-md">
+                    <table class="w-full min-w-[640px] text-left border-collapse">
                         <thead>
                             <tr class="bg-canvas border-b border-line text-xs font-medium text-muted">
                                 <th class="py-2.5 px-4">วัตถุดิบหลัก</th>
@@ -505,8 +515,8 @@
                 </div>
 
                 <!-- Dessert Picker Table -->
-                <div id="dessert-table-wrap" class="overflow-x-auto border border-line rounded-md">
-                    <table class="w-full text-left border-collapse">
+                <div id="dessert-table-wrap" class="overflow-x-auto scroll-x-smooth border border-line rounded-md">
+                    <table class="w-full min-w-[600px] text-left border-collapse">
                         <thead>
                             <tr class="bg-canvas border-b border-line text-xs font-medium text-muted">
                                 <th class="py-2.5 px-4">รายการ &amp; แบรนด์จริง</th>
@@ -552,8 +562,8 @@
                 </div>
 
                 <!-- Price Table (4 Supermarkets) -->
-                <div class="overflow-x-auto border border-line rounded-md">
-                    <table class="w-full text-left border-collapse">
+                <div class="overflow-x-auto scroll-x-smooth border border-line rounded-md">
+                    <table class="w-full min-w-[680px] text-left border-collapse">
                         <thead>
                             <tr class="bg-canvas border-b border-line text-xs font-medium text-muted">
                                 <th class="py-2.5 px-4">รายการสินค้า &amp; แบรนด์แนะนำ</th>

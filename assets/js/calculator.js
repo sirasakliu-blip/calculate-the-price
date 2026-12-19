@@ -399,12 +399,19 @@ const PROTEIN_META = {
  * แปลงเป้าหมายสารอาหารเป็นรายการวัตถุดิบหลักและต้นทุนจริงจากแบรนด์ที่ถูกที่สุด
  * รองรับการเลือกโปรตีนหลักได้หลายอย่าง (array) และเปิด/ปิดวัตถุดิบเสริมได้อิสระ
  */
-function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selectedProteins = ['chicken_breast', 'pork_loin'], selectedExtras = ['eggs', 'rice', 'canned_fish', 'cabbage']) {
-    const extras = new Set(Array.isArray(selectedExtras) ? selectedExtras : ['eggs', 'rice', 'canned_fish', 'cabbage']);
-    const proteins = Array.isArray(selectedProteins) && selectedProteins.length > 0
+function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selectedProteins = [], selectedExtras = []) {
+    if (!priceData || !Array.isArray(priceData.items) || priceData.items.length === 0) {
+        return null;
+    }
+
+    const extras = new Set(Array.isArray(selectedExtras) ? selectedExtras : []);
+    const activeProteins = Array.isArray(selectedProteins)
         ? selectedProteins.filter(p => Boolean(PROTEIN_META[p]))
-        : ['chicken_breast'];
-    const activeProteins = proteins.length > 0 ? proteins : ['chicken_breast'];
+        : [];
+
+    if (activeProteins.length === 0 && extras.size === 0) {
+        return { emptySelection: true, dailyCost: 0, plan: [], proteinNote: '' };
+    }
 
     const formatAlternatives = (opts) => opts.slice(1, 3).map(o =>
         `${o.item.brand} ${fmtPriceNum(o.best.price)} ฿/${o.item.unit} (${o.best.name})`
@@ -563,7 +570,7 @@ function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selec
     });
 
     let proteinNote = '';
-    if (availableProteins.length === 0 && remainingProtein > 0) {
+    if (activeProteins.length > 0 && availableProteins.length === 0 && remainingProtein > 0) {
         const fallbackOrder = ['chicken_breast', 'pork_mince', 'seafood', 'canned_tuna'];
         for (const fb of fallbackOrder) {
             const opts = getGroupOptions(priceData, fb, selectedStores);
@@ -607,8 +614,8 @@ function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selec
     }
 
     const plan = [...proteinRows, ...extraRows].filter(item => item.dailyQty > 0.001);
-    if (plan.length === 0) return null;
+    if (plan.length === 0) return { emptySelection: true, dailyCost: 0, plan: [], proteinNote };
 
     const dailyCost = plan.reduce((sum, r) => sum + (r.dailyQty * r.costPerUnit), 0);
-    return { dailyCost, plan, proteinNote };
+    return { emptySelection: false, dailyCost, plan, proteinNote };
 }

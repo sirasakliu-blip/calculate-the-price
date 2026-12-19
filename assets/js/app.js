@@ -1,7 +1,7 @@
 'use strict';
 
 const PRICES_JSON_URL = './prices-latest.json';
-const STORAGE_KEY = 'kinrod_minimal_state_v3';
+const STORAGE_KEY = 'kinrod_minimal_state_v4';
 
 const DEFAULT_STATE = {
     income: null,
@@ -19,8 +19,8 @@ const DEFAULT_STATE = {
     planPeriod: 'week',
     storeMode: 'multi',
     selectedStores: ['lotus', 'makro', 'seven', 'cj'],
-    selectedProteins: ['chicken_breast', 'pork_loin'],
-    selectedExtras: ['eggs', 'rice', 'cabbage'],
+    selectedProteins: [],
+    selectedExtras: [],
     packFilter: 'all',
     dessertPicks: {},
     treatVariants: {},
@@ -60,14 +60,13 @@ function sanitizeState(raw) {
     if (cleanStores.length === 0) cleanStores = storeMode === 'single' ? ['lotus'] : [...allStoreKeys];
     if (storeMode === 'single') cleanStores = [cleanStores[0]];
 
-    let cleanProteins = Array.isArray(merged.selectedProteins)
+    const cleanProteins = Array.isArray(merged.selectedProteins)
         ? [...new Set(merged.selectedProteins.filter(k => allProteinKeys.includes(k)))]
-        : [...DEFAULT_STATE.selectedProteins];
-    if (cleanProteins.length === 0) cleanProteins = ['chicken_breast'];
+        : [];
 
     const cleanExtras = Array.isArray(merged.selectedExtras)
         ? [...new Set(merged.selectedExtras.filter(k => allExtraKeys.includes(k)))]
-        : [...DEFAULT_STATE.selectedExtras];
+        : [];
 
     const cleanPicks = {};
     if (merged.dessertPicks && typeof merged.dessertPicks === 'object') {
@@ -176,10 +175,10 @@ function syncInputs() {
 function switchTab(tabId) {
     ['calc', 'plan', 'prices'].forEach(id => {
         document.getElementById('tab-' + id).classList.add('hidden');
-        document.getElementById('tab-btn-' + id).className = 'tab-inactive whitespace-nowrap py-3 text-sm transition';
+        document.getElementById('tab-btn-' + id).className = 'tab-inactive whitespace-nowrap py-3 text-xs sm:text-sm transition';
     });
     document.getElementById('tab-' + tabId).classList.remove('hidden');
-    document.getElementById('tab-btn-' + tabId).className = 'tab-active whitespace-nowrap py-3 text-sm transition';
+    document.getElementById('tab-btn-' + tabId).className = 'tab-active whitespace-nowrap py-3 text-xs sm:text-sm transition';
 
     if (tabId === 'plan') renderShoppingList();
     if (tabId === 'prices') renderPriceTable();
@@ -307,19 +306,19 @@ const EXTRA_PILL_LABELS = {
     canned_fish: 'ปลากระป๋อง',
     chinese_cabbage: 'ผักกาดขาว',
     oil: 'น้ำมันพืช',
-    soy_sauce: 'ซีอิ๊วขาว'
+    soy_sauce: 'ซีอิ๊วขาว / ซอสปรุงรส'
 };
 
 function renderIngredientPillsUI() {
-    const activeProteins = Array.isArray(state.selectedProteins) ? state.selectedProteins : ['chicken_breast'];
+    const activeProteins = Array.isArray(state.selectedProteins) ? state.selectedProteins : [];
     Object.entries(PROTEIN_PILL_LABELS).forEach(([key, label]) => {
         const btn = document.getElementById('protein-' + key);
         if (!btn) return;
         const on = activeProteins.includes(key);
         btn.textContent = on ? label : `+ ${label}`;
         btn.className = on
-            ? 'px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+            ? 'px-3 py-1.5 sm:py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
     });
 
     const activeExtras = Array.isArray(state.selectedExtras) ? state.selectedExtras : [];
@@ -329,19 +328,16 @@ function renderIngredientPillsUI() {
         const on = activeExtras.includes(key);
         btn.textContent = on ? label : `+ ${label}`;
         btn.className = on
-            ? 'px-2.5 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-2.5 py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+            ? 'px-3 py-1.5 sm:py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
     });
 }
 
 function toggleProtein(key) {
     if (!PROTEIN_PILL_LABELS[key]) return;
-    const current = Array.isArray(state.selectedProteins) ? state.selectedProteins : ['chicken_breast'];
+    const current = Array.isArray(state.selectedProteins) ? state.selectedProteins : [];
     if (current.includes(key)) {
-        // คงโปรตีนหลักไว้อย่างน้อย 1 อย่างเสมอ
-        if (current.length > 1) {
-            state.selectedProteins = current.filter(k => k !== key);
-        }
+        state.selectedProteins = current.filter(k => k !== key);
     } else {
         state.selectedProteins = [...current, key];
     }
@@ -636,16 +632,16 @@ function calculateAll() {
     // 3. Shopping Plan & Reality Check
     const activeStores = getActiveStoresParam();
     const shopping = computeShoppingPlan(result, priceData, activeStores, state.selectedProteins, state.selectedExtras);
-    const allStoresShopping = state.storeMode === 'single'
+    const allStoresShopping = state.storeMode === 'single' && shopping && !shopping.emptySelection
         ? computeShoppingPlan(result, priceData, 'all', state.selectedProteins, state.selectedExtras)
         : null;
     renderStoreSelectorUI(
-        shopping ? shopping.dailyCost * 7 : null,
-        allStoresShopping ? allStoresShopping.dailyCost * 7 : null
+        shopping && !shopping.emptySelection ? shopping.dailyCost * 7 : null,
+        allStoresShopping && !allStoresShopping.emptySelection ? allStoresShopping.dailyCost * 7 : null
     );
 
     if (!shopping) {
-        lastCalc = { hasBudget: result.hasBudget, hasNutrition: true, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
+        lastCalc = { hasBudget: result.hasBudget, hasNutrition: true, emptySelection: false, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
         if (priceLoadState === 'loading') {
             rcBox.className = 'bg-surface border border-line rounded-lg p-5';
             rcStatus.textContent = 'กำลังโหลดราคา';
@@ -663,9 +659,30 @@ function calculateAll() {
         return;
     }
 
+    if (shopping.emptySelection) {
+        lastCalc = {
+            hasBudget: result.hasBudget,
+            hasNutrition: true,
+            emptySelection: true,
+            dailyBudget: result.dailyBudget,
+            dailyCost: null,
+            plan: [],
+            proteinNote: ''
+        };
+        rcBox.className = 'bg-surface border border-brandBorder rounded-lg p-5';
+        rcStatus.textContent = 'รอเลือกวัตถุดิบ';
+        rcStatus.className = 'text-xs font-medium text-brandHover';
+        rcMsg.textContent = 'กรอกข้อมูลร่างกายเรียบร้อยแล้ว กดปุ่มด้านล่างไปที่แท็บ "แผนอาหาร & ของต้องซื้อ" เพื่อติ๊กเลือกเนื้อสัตว์และวัตถุดิบที่คุณอยากกินเอง ระบบจะคำนวณปริมาณและต้นทุนจริงให้ทันที';
+        if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+            renderShoppingList();
+        }
+        return;
+    }
+
     lastCalc = {
         hasBudget: result.hasBudget,
         hasNutrition: true,
+        emptySelection: false,
         dailyBudget: result.dailyBudget,
         dailyCost: shopping.dailyCost,
         plan: shopping.plan,
@@ -741,18 +758,23 @@ function renderShoppingList() {
     const diffVal = document.getElementById('plan-diff-val');
     const tbody = document.getElementById('shopping-list-tbody');
 
-    if (!lastCalc.hasNutrition || !lastCalc.plan) {
+    if (!lastCalc.hasNutrition || !lastCalc.plan || lastCalc.emptySelection) {
         document.getElementById('plan-cost-val').textContent = '-';
         diffCard.className = 'border border-line rounded-md p-4 bg-canvas';
         diffLabel.textContent = 'ส่วนต่างงบประมาณ';
         diffLabel.className = 'text-xs text-muted';
         diffVal.textContent = '-';
         diffVal.className = 'text-xl font-bold text-muted tabular mt-1';
-        const emptyText = !lastCalc.hasNutrition
-            ? 'กรุณากรอกข้อมูลร่างกายและเป้าหมายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อคำนวณรายการของต้องซื้อ'
-            : (priceLoadState === 'loading'
-                ? 'กำลังโหลดข้อมูลราคาเพื่อคำนวณรายการของต้องซื้อ...'
-                : 'ไม่สามารถแสดงรายการต้นทุนได้ เนื่องจากโหลดไฟล์ prices-latest.json ไม่สำเร็จ');
+        let emptyText = '';
+        if (!lastCalc.hasNutrition) {
+            emptyText = 'กรุณากรอกข้อมูลร่างกายและเป้าหมายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อคำนวณรายการของต้องซื้อ';
+        } else if (lastCalc.emptySelection) {
+            emptyText = 'ยังไม่ได้เลือกวัตถุดิบ — กดปุ่ม + ด้านบนเพื่อเลือกเนื้อสัตว์ ข้าว ไข่ ผัก หรือเครื่องปรุงที่คุณอยากกิน ระบบจะคำนวณปริมาณและราคาให้อัตโนมัติ';
+        } else if (priceLoadState === 'loading') {
+            emptyText = 'กำลังโหลดข้อมูลราคาเพื่อคำนวณรายการของต้องซื้อ...';
+        } else {
+            emptyText = 'ไม่สามารถแสดงรายการต้นทุนได้ เนื่องจากโหลดไฟล์ prices-latest.json ไม่สำเร็จ';
+        }
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="py-8 px-4 text-center text-xs text-muted">${emptyText}</td>
@@ -901,6 +923,8 @@ function renderDessertSection(surplusBudget, labelText) {
             noticeEl.textContent = 'กำลังโหลดข้อมูลราคาของหวาน เครื่องดื่ม และมาม่า...';
         } else if (!lastCalc.hasBudget || !lastCalc.hasNutrition) {
             noticeEl.textContent = 'กรุณากรอกข้อมูลการเงินและร่างกายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อให้ระบบคำนวณงบส่วนต่างสำหรับเลือกของหวาน เครื่องดื่ม และมาม่า';
+        } else if (lastCalc.emptySelection) {
+            noticeEl.textContent = 'กรุณากดเลือกวัตถุดิบหลักด้านบนก่อน เพื่อให้ระบบคำนวณงบส่วนต่างคงเหลือสำหรับเลือกของหวาน เครื่องดื่ม และมาม่า';
         } else {
             noticeEl.textContent = 'ยังไม่มีข้อมูลราคาในระบบ หรือไม่มีรายการสินค้ากลุ่มนี้ในห้างที่เลือก';
         }

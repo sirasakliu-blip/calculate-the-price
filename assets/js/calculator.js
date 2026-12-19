@@ -771,15 +771,17 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const totalActiveDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
 
     // นับจำนวนวันที่ผู้ใช้ติ๊ก "กินตามร้าน" บนปฏิทินจริง (ถ้ายังไม่เคยปรับ ให้เริ่มต้นเป็นทุกวันในช่วงที่เลือก)
-    let eatOutDaysCount = totalActiveDays;
+    let eatOutDayList = [];
     if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
-        const validSet = new Set(
+        eatOutDayList = [...new Set(
             state.eatOutDates
                 .map(Number)
                 .filter(d => Number.isInteger(d) && d >= activeStartDay && d <= cal.daysInMonth)
-        );
-        eatOutDaysCount = validSet.size;
+        )].sort((a, b) => a - b);
+    } else {
+        for (let d = activeStartDay; d <= cal.daysInMonth; d++) eatOutDayList.push(d);
     }
+    const eatOutDaysCount = eatOutDayList.length;
     const cookDaysCount = Math.max(0, totalActiveDays - eatOutDaysCount);
     const monthDays = eatOutDaysCount;
     const mealsPerDay = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 5, 3);
@@ -794,9 +796,25 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
 
     const dailyMealCost = mealsPerDay * mealPrice;
     const dailyEggCost = eggCountPerDay * eggPrice;
-    const dailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
+    const defaultDailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
+
+    // รองรับราคาที่ต่างกันในแต่ละวัน (eatOutDayCosts) สำหรับร้านที่ราคาไม่เท่ากัน
+    const customMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayCosts && typeof state.eatOutDayCosts === 'object')
+        ? state.eatOutDayCosts
+        : {};
+    let monthlyTotal = 0;
+    let customDaysCount = 0;
+    eatOutDayList.forEach(d => {
+        const customVal = Number(customMap[String(d)]);
+        if (Number.isFinite(customVal) && customVal > 0) {
+            monthlyTotal += customVal;
+            customDaysCount++;
+        } else {
+            monthlyTotal += defaultDailyTotal;
+        }
+    });
+    const dailyTotal = eatOutDaysCount > 0 ? (monthlyTotal / eatOutDaysCount) : defaultDailyTotal;
     const weeklyTotal = dailyTotal * Math.min(7, eatOutDaysCount);
-    const monthlyTotal = dailyTotal * eatOutDaysCount;
 
     const hasBudget = Boolean(budgetResult && budgetResult.hasBudget);
     const monthlyBudget = hasBudget ? budgetResult.monthlyBudget : 0;
@@ -878,6 +896,8 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
         totalActiveDays,
         eatOutDaysCount,
         cookDaysCount,
+        customDaysCount,
+        defaultDailyTotal,
         monthDays,
         mealsPerDay,
         mealPrice,

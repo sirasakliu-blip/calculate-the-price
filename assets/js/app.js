@@ -28,6 +28,7 @@ const DEFAULT_STATE = {
     eatEggFreq: 'none',
     eatDrinkPerDay: 0,
     eatOutDates: [],
+    eatOutDayCosts: {},
     eatOutCalendarMonthKey: '',
     eatOutCalendarTouched: false,
     storeMode: 'multi',
@@ -100,6 +101,17 @@ function sanitizeState(raw) {
         });
     }
 
+    const cleanDayCosts = {};
+    if (merged.eatOutDayCosts && typeof merged.eatOutDayCosts === 'object') {
+        Object.entries(merged.eatOutDayCosts).forEach(([k, v]) => {
+            const d = Number(k);
+            const amt = Number(v);
+            if (Number.isInteger(d) && d >= 1 && d <= 31 && Number.isFinite(amt) && amt > 0 && amt <= 5000) {
+                cleanDayCosts[String(d)] = Math.round(amt);
+            }
+        });
+    }
+
     const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
     const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
 
@@ -130,6 +142,7 @@ function sanitizeState(raw) {
         eatOutDates: Array.isArray(merged.eatOutDates)
             ? [...new Set(merged.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 31))].sort((a, b) => a - b)
             : [],
+        eatOutDayCosts: cleanDayCosts,
         eatOutCalendarMonthKey: typeof merged.eatOutCalendarMonthKey === 'string' ? merged.eatOutCalendarMonthKey : '',
         eatOutCalendarTouched: Boolean(merged.eatOutCalendarTouched),
         storeMode,
@@ -972,6 +985,8 @@ function calculateAll() {
 
 let lastSummaryText = '';
 
+let activeEditCalDay = null;
+
 function getSelectedEatOutDateSet(cal) {
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
@@ -989,15 +1004,116 @@ function toggleEatOutDay(dayNum) {
     if (!Number.isInteger(d) || d < startDay || d > cal.daysInMonth) return;
 
     const currentSet = getSelectedEatOutDateSet(cal);
-    if (currentSet.has(d)) {
-        currentSet.delete(d);
-    } else {
+    if (!currentSet.has(d)) {
+        // วันทำเอง -> กดเพื่อติ๊กเป็นกินร้าน + เปิดแผงแก้ราคาเฉพาะวัน
         currentSet.add(d);
+        state.eatOutDates = [...currentSet].sort((a, b) => a - b);
+        state.eatOutCalendarMonthKey = cal.monthKey;
+        state.eatOutCalendarTouched = true;
+        activeEditCalDay = d;
+        saveState();
+        renderShoppingList();
+        return;
+    }
+
+    // วันกินร้านอยู่แล้ว -> ถ้ายังไม่ได้เปิดแผงแก้ของวันนี้ ให้เปิดแผงแก้ราคาเฉพาะวัน
+    if (activeEditCalDay !== d) {
+        activeEditCalDay = d;
+        renderShoppingList();
+        return;
+    }
+
+    // ถ้าเปิดแผงแก้ของวันนี้อยู่แล้วและกดซ้ำ -> สลับกลับเป็นทำกินเอง
+    currentSet.delete(d);
+    if (state.eatOutDayCosts && state.eatOutDayCosts[String(d)]) {
+        delete state.eatOutDayCosts[String(d)];
     }
     state.eatOutDates = [...currentSet].sort((a, b) => a - b);
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
+    activeEditCalDay = null;
     saveState();
+    renderShoppingList();
+}
+
+function ensureActiveDayCustomMap(cal) {
+    if (state.eatOutCalendarMonthKey !== cal.monthKey) {
+        state.eatOutDayCosts = {};
+        state.eatOutCalendarMonthKey = cal.monthKey;
+    }
+    if (!state.eatOutDayCosts || typeof state.eatOutDayCosts !== 'object') {
+        state.eatOutDayCosts = {};
+    }
+}
+
+function addMealToActiveDay(amount) {
+    if (!activeEditCalDay) return;
+    const cal = getCalendarMonthInfo();
+    ensureActiveDayCustomMap(cal);
+    const key = String(activeEditCalDay);
+    const existing = Number(state.eatOutDayCosts[key]);
+    const base = Number.isFinite(existing) && existing > 0 ? existing : 0;
+    state.eatOutDayCosts[key] = Math.min(5000, Math.round(base + Number(amount)));
+    const currentSet = getSelectedEatOutDateSet(cal);
+    currentSet.add(activeEditCalDay);
+    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
+    state.eatOutCalendarTouched = true;
+    saveState();
+    renderShoppingList();
+}
+
+function clearActiveDayCost() {
+    if (!activeEditCalDay) return;
+    const cal = getCalendarMonthInfo();
+    ensureActiveDayCustomMap(cal);
+    delete state.eatOutDayCosts[String(activeEditCalDay)];
+    const inputEl = document.getElementById('in-cal-day-cost');
+    if (inputEl) inputEl.value = '0';
+    saveState();
+    renderShoppingList();
+}
+
+function onActiveDayCostInput() {
+    if (!activeEditCalDay) return;
+    const inputEl = document.getElementById('in-cal-day-cost');
+    if (!inputEl) return;
+    const cal = getCalendarMonthInfo();
+    ensureActiveDayCustomMap(cal);
+    const val = Number(inputEl.value);
+    if (inputEl.value === '' || !Number.isFinite(val) || val <= 0) {
+        delete state.eatOutDayCosts[String(activeEditCalDay)];
+    } else {
+        state.eatOutDayCosts[String(activeEditCalDay)] = Math.min(5000, Math.round(val));
+    }
+    saveState();
+    renderShoppingList();
+}
+
+function resetActiveDayToDefault() {
+    if (!activeEditCalDay) return;
+    const cal = getCalendarMonthInfo();
+    ensureActiveDayCustomMap(cal);
+    delete state.eatOutDayCosts[String(activeEditCalDay)];
+    saveState();
+    renderShoppingList();
+}
+
+function switchActiveDayToCook() {
+    if (!activeEditCalDay) return;
+    const cal = getCalendarMonthInfo();
+    const currentSet = getSelectedEatOutDateSet(cal);
+    currentSet.delete(activeEditCalDay);
+    if (state.eatOutDayCosts) delete state.eatOutDayCosts[String(activeEditCalDay)];
+    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
+    state.eatOutCalendarMonthKey = cal.monthKey;
+    state.eatOutCalendarTouched = true;
+    activeEditCalDay = null;
+    saveState();
+    renderShoppingList();
+}
+
+function closeDayEditor() {
+    activeEditCalDay = null;
     renderShoppingList();
 }
 
@@ -1012,8 +1128,10 @@ function applyEatOutCalendarPreset(preset) {
         else if (preset === 'weekends' && (dow === 0 || dow === 6)) next.push(d);
     }
     state.eatOutDates = next;
+    state.eatOutDayCosts = {};
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
+    activeEditCalDay = null;
     saveState();
     renderShoppingList();
 }
@@ -1024,14 +1142,18 @@ function renderEatOutCalendar(eo) {
     const cal = eo.cal;
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     const selectedSet = getSelectedEatOutDateSet(cal);
+    const customMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayCosts && typeof state.eatOutDayCosts === 'object')
+        ? state.eatOutDayCosts
+        : {};
 
     const titleEl = document.getElementById('eat-cal-title');
     if (titleEl) {
-        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกวันที่เพื่อติ๊กกินตามร้าน)`;
+        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกวันที่เพื่อติ๊กกินร้านหรือแก้ราคาเฉพาะวัน)`;
     }
     const counterEl = document.getElementById('eat-cal-counter');
     if (counterEl) {
-        counterEl.textContent = `กินตามร้าน ${eo.eatOutDaysCount} วัน · ทำกินเอง ${eo.cookDaysCount} วัน (จากทั้งหมด ${eo.totalActiveDays} วัน)`;
+        const customNote = eo.customDaysCount > 0 ? ` · ปรับราคาเฉพาะวัน ${eo.customDaysCount} วัน` : '';
+        counterEl.textContent = `กินตามร้าน ${eo.eatOutDaysCount} วัน · ทำกินเอง ${eo.cookDaysCount} วัน (จากทั้งหมด ${eo.totalActiveDays} วัน${customNote})`;
     }
 
     let html = '';
@@ -1042,6 +1164,11 @@ function renderEatOutCalendar(eo) {
         const isPast = d < startDay;
         const isToday = d === cal.today;
         const isEatOut = !isPast && selectedSet.has(d);
+        const isEditing = !isPast && activeEditCalDay === d;
+        const customCost = Number(customMap[String(d)]);
+        const hasCustom = isEatOut && Number.isFinite(customCost) && customCost > 0;
+        const dayPrice = hasCustom ? customCost : Math.round(eo.defaultDailyTotal);
+
         if (isPast) {
             html += `<div class="py-1.5 px-1 rounded-md border border-line/50 bg-canvas text-center opacity-40 select-none">
                 <div class="text-xs font-medium text-muted tabular">${d}</div>
@@ -1051,14 +1178,41 @@ function renderEatOutCalendar(eo) {
             const cls = isEatOut
                 ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
                 : 'border-line bg-surface text-ink hover:border-brandBorder';
-            const todayRing = isToday ? ' ring-1 ring-brand' : '';
-            html += `<button type="button" id="cal-day-${d}" onclick="toggleEatOutDay(${d})" class="py-1.5 px-1 rounded-md border ${cls}${todayRing} text-center transition">
+            const ringCls = isEditing
+                ? ' ring-2 ring-brand'
+                : (isToday ? ' ring-1 ring-brand/60' : '');
+            html += `<button type="button" id="cal-day-${d}" onclick="toggleEatOutDay(${d})" class="py-1.5 px-1 rounded-md border ${cls}${ringCls} text-center transition">
                 <div class="text-xs tabular">${d}${isToday ? '<span class="text-[9px] font-normal ml-0.5">วันนี้</span>' : ''}</div>
-                <div class="text-[9px] leading-tight mt-0.5">${isEatOut ? 'กินร้าน' : 'ทำเอง'}</div>
+                <div class="text-[9px] leading-tight mt-0.5 tabular">${isEatOut ? `${dayPrice} ฿${hasCustom ? '*' : ''}` : 'ทำเอง'}</div>
             </button>`;
         }
     }
     grid.innerHTML = html;
+
+    // Render Per-Day Custom Editor Panel
+    const editorEl = document.getElementById('cal-day-editor');
+    if (!editorEl) return;
+    if (activeEditCalDay && activeEditCalDay >= startDay && activeEditCalDay <= cal.daysInMonth && selectedSet.has(activeEditCalDay)) {
+        editorEl.classList.remove('hidden');
+        const key = String(activeEditCalDay);
+        const customVal = Number(customMap[key]);
+        const hasCustom = Number.isFinite(customVal) && customVal > 0;
+        const shownVal = hasCustom ? customVal : Math.round(eo.defaultDailyTotal);
+        document.getElementById('cal-editor-title').textContent =
+            `กำหนดราคากินตามร้านเฉพาะวันที่ ${activeEditCalDay} ${cal.monthShort} ${cal.thaiYear}`;
+        const inputEl = document.getElementById('in-cal-day-cost');
+        if (inputEl && document.activeElement !== inputEl) {
+            inputEl.value = shownVal;
+        }
+        const hintEl = document.getElementById('cal-editor-hint');
+        if (hintEl) {
+            hintEl.textContent = hasCustom
+                ? `กำลังใช้ราคาที่กำหนดเองสำหรับวันนี้ (ราคาเริ่มต้นปกติ ${Math.round(eo.defaultDailyTotal)} ฿/วัน)`
+                : `กำลังใช้ราคาเริ่มต้นปกติ (${Math.round(eo.defaultDailyTotal)} ฿/วัน) — กดปุ่มบวกด้านบนหรือพิมพ์ยอดใหม่ได้เลย`;
+        }
+    } else {
+        editorEl.classList.add('hidden');
+    }
 }
 
 function onCombineModesToggle() {

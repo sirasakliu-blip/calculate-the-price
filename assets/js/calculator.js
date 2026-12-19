@@ -209,18 +209,60 @@ function getAgeStageAndHeightGuide(gender, age) {
     };
 }
 
+const THAI_MONTHS = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+];
+
+const THAI_MONTHS_SHORT = [
+    'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+    'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+];
+
+/**
+ * ดึงข้อมูลปฏิทินจริงของวันที่ผู้ใช้เปิดเว็บ (รองรับ 28/29/30/31 วันอัตโนมัติ)
+ */
+function getCalendarMonthInfo(nowDate) {
+    const d = nowDate && typeof nowDate.getTime === 'function' && !Number.isNaN(nowDate.getTime()) ? nowDate : new Date();
+    const year = d.getFullYear();
+    const monthIndex = d.getMonth();
+    const today = d.getDate();
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const remainingDays = Math.max(1, daysInMonth - today + 1);
+    return {
+        year,
+        thaiYear: year + 543,
+        monthIndex,
+        monthName: THAI_MONTHS[monthIndex],
+        monthShort: THAI_MONTHS_SHORT[monthIndex],
+        today,
+        daysInMonth,
+        remainingDays,
+        todayLabel: `${today} ${THAI_MONTHS_SHORT[monthIndex]} ${year + 543}`,
+        endOfMonthLabel: `${daysInMonth} ${THAI_MONTHS_SHORT[monthIndex]}`
+    };
+}
+
 /**
  * คำนวณงบประมาณ + พลังงาน (Mifflin-St Jeor) + เป้าน้ำหนัก + ไกด์ปฏิบัติจริง
  */
-function computeBudgetAndNutrition(state) {
+function computeBudgetAndNutrition(state, nowDate) {
+    const cal = getCalendarMonthInfo(nowDate);
+    const monthScope = state.monthScope === 'full' ? 'full' : 'remaining';
+    const activeDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+
     const hasBudget = state.income !== null;
     const income = hasBudget ? state.income : 0;
     const fixed = state.fixed !== null ? state.fixed : 0;
     const savings = state.savings !== null ? state.savings : 0;
+    const fuelRaw = state.fuelCost !== null && state.fuelCost !== undefined ? Number(state.fuelCost) : 0;
+    const fuelCost = Number.isFinite(fuelRaw) && fuelRaw > 0 ? fuelRaw : 0;
+    const fuelPeriod = state.fuelPeriod === 'month' ? 'month' : 'week';
+    const monthlyFuel = fuelPeriod === 'week' ? (fuelCost * (activeDays / 7)) : fuelCost;
 
-    const monthlyBudget = Math.max(0, income - fixed - savings);
-    const dailyBudget = monthlyBudget / 30;
-    const weeklyBudget = dailyBudget * 7;
+    const monthlyBudget = Math.max(0, income - fixed - savings - monthlyFuel);
+    const dailyBudget = monthlyBudget / activeDays;
+    const weeklyBudget = dailyBudget * Math.min(7, activeDays);
 
     const hasNutrition = Boolean(
         state.gender &&
@@ -236,6 +278,10 @@ function computeBudgetAndNutrition(state) {
         return {
             hasBudget,
             hasNutrition: false,
+            cal,
+            monthScope,
+            monthDays: activeDays,
+            monthlyFuel,
             monthlyBudget,
             weeklyBudget,
             dailyBudget
@@ -359,6 +405,10 @@ function computeBudgetAndNutrition(state) {
     return {
         hasBudget,
         hasNutrition: true,
+        cal,
+        monthScope,
+        monthDays: activeDays,
+        monthlyFuel,
         monthlyBudget,
         weeklyBudget,
         dailyBudget,
@@ -705,4 +755,128 @@ function computeShoppingPlan(nutrition, priceData, selectedStores = 'all', selec
     const periodCheckoutCost = plan.reduce((sum, r) => sum + r.checkoutCost, 0);
     const dailyCost = periodCheckoutCost / days;
     return { emptySelection: false, dailyCost, periodCheckoutCost, plan, proteinNote };
+}
+
+/**
+ * คำนวณแผนอยู่รอดตามวันจริงของเดือนปัจจุบัน สำหรับโหมดซื้อข้าวกินตามร้าน (คิดต่อมื้อ)
+ */
+function computeEatingOutPlan(state, budgetResult, nowDate) {
+    const cal = (budgetResult && budgetResult.cal) ? budgetResult.cal : getCalendarMonthInfo(nowDate);
+    const monthScope = state.monthScope === 'full' ? 'full' : 'remaining';
+    const monthDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+    const mealsPerDay = clampNum(state.eatMealsPerDay !== null && state.eatMealsPerDay !== undefined ? state.eatMealsPerDay : (state.meals || 3), 1, 5, 3);
+    const mealPrice = clampNum(state.eatMealPrice, 15, 500, 45);
+    const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
+    const eggFreq = ['none', 'one', 'two', 'all'].includes(state.eatEggFreq) ? state.eatEggFreq : 'none';
+    const drinkPerDay = clampNum(state.eatDrinkPerDay, 0, 500, 0);
+
+    const eggCountPerDay = eggFreq === 'none'
+        ? 0
+        : (eggFreq === 'one' ? 1 : (eggFreq === 'two' ? Math.min(2, mealsPerDay) : mealsPerDay));
+
+    const dailyMealCost = mealsPerDay * mealPrice;
+    const dailyEggCost = eggCountPerDay * eggPrice;
+    const dailyTotal = dailyMealCost + dailyEggCost + drinkPerDay;
+    const weeklyTotal = dailyTotal * Math.min(7, monthDays);
+    const monthlyTotal = dailyTotal * monthDays;
+
+    const hasBudget = Boolean(budgetResult && budgetResult.hasBudget);
+    const monthlyBudget = hasBudget ? budgetResult.monthlyBudget : 0;
+    const dailyBudget = hasBudget ? budgetResult.dailyBudget : 0;
+    const weeklyBudget = hasBudget ? budgetResult.weeklyBudget : 0;
+    const monthlyDiff = monthlyBudget - monthlyTotal;
+
+    // ประมาณการพลังงานและโปรตีนคร่าวๆ ของอาหารตามสั่ง/ข้าวราดแกงไทย
+    const kcalPerMeal = mealPrice <= 45 ? 500 : (mealPrice <= 55 ? 640 : 720);
+    const proteinPerMeal = mealPrice <= 45 ? 20 : (mealPrice <= 55 ? 27 : 30);
+    const estDailyKcal = (mealsPerDay * kcalPerMeal) + (eggCountPerDay * 115);
+    const estDailyProtein = Math.round((mealsPerDay * proteinPerMeal) + (eggCountPerDay * 6.5));
+
+    const tiers = [
+        { label: 'ธรรมดา 40 ฿ (ไม่เพิ่มไข่)', price: 40, eggs: 0 },
+        { label: 'ธรรมดา 40 ฿ + ไข่วันละ 1 ฟอง', price: 40, eggs: 1 },
+        { label: 'ธรรมดา 45 ฿ (ไม่เพิ่มไข่)', price: 45, eggs: 0 },
+        { label: 'ธรรมดา 45 ฿ + ไข่วันละ 1 ฟอง', price: 45, eggs: 1 },
+        { label: 'พิเศษ 50 ฿ (ไม่เพิ่มไข่)', price: 50, eggs: 0 },
+        { label: 'พิเศษ 50 ฿ + ไข่วันละ 1 ฟอง', price: 50, eggs: 1 },
+        { label: 'พิเศษ 55 ฿ (ไม่เพิ่มไข่)', price: 55, eggs: 0 },
+        { label: 'พิเศษ 55 ฿ + ไข่วันละ 1 ฟอง', price: 55, eggs: 1 },
+        { label: 'พิเศษ 55 ฿ + เพิ่มไข่ทุกมื้อ', price: 55, eggs: mealsPerDay }
+    ];
+
+    const comparisonRows = tiers.map(t => {
+        const dCost = (mealsPerDay * t.price) + (t.eggs * eggPrice) + drinkPerDay;
+        const wCost = dCost * 7;
+        const mCost = dCost * monthDays;
+        const mDiff = monthlyBudget - mCost;
+        let status = 'none';
+        if (hasBudget) {
+            if (mDiff >= 300) status = 'ok';
+            else if (mDiff >= 0) status = 'tight';
+            else status = 'over';
+        }
+        return {
+            label: t.label,
+            mealPrice: t.price,
+            eggsPerDay: t.eggs,
+            dailyCost: dCost,
+            weeklyCost: wCost,
+            monthlyCost: mCost,
+            monthlyDiff: mDiff,
+            status
+        };
+    });
+
+    // คำแนะนำแผนผสมอัจฉริยะเพื่อให้รอดครบ 30-31 วัน
+    let smartMixHint = '';
+    if (hasBudget) {
+        const usablePerDay = Math.max(0, dailyBudget - drinkPerDay);
+        const avgPerMeal = usablePerDay / mealsPerDay;
+        if (usablePerDay <= 0) {
+            smartMixHint = 'งบค่าอาหารหลังหักค่าใช้จ่ายคงที่ เงินเก็บ และค่าน้ำมันไม่เพียงพอ กรุณาปรับลดเป้าหมายเงินเก็บหรือลดค่าใช้จ่ายส่วนอื่นก่อน';
+        } else if (avgPerMeal < 40) {
+            const twoMealAvg = usablePerDay / 2;
+            if (mealsPerDay >= 3 && twoMealAvg >= 40) {
+                smartMixHint = `งบค่าข้าวเฉลี่ย ${Math.floor(usablePerDay)} ฿/วัน หากกิน 3 มื้อจะตกมื้อละ ${Math.floor(avgPerMeal)} ฿ (ต่ำกว่าจานละ 40 ฿) แนะนำปรับเป็น 2 มื้อหลัก (มื้อละ ${Math.min(55, Math.floor(twoMealAvg))} ฿) หรือสลับทำกินเองบางวันจะช่วยให้อยู่รอดครบ ${monthDays} วันได้`;
+            } else {
+                smartMixHint = `งบค่าข้าวเฉลี่ย ${Math.floor(usablePerDay)} ฿/วัน ค่อนข้างตึงสำหรับการซื้อข้าวร้านทุกมื้อ แนะนำสลับใช้ "โหมดซื้อวัตถุดิบทำกินเอง" (หุงข้าว + ไข่ไก่ + อกไก่) จะประหยัดกว่าและอยู่รอดครบ ${monthDays} วันได้จริง`;
+            }
+        } else if (monthlyDiff >= 0) {
+            smartMixHint = `แผนที่คุณเลือก (${mealsPerDay} มื้อ × ${mealPrice} ฿${eggCountPerDay > 0 ? ` + ไข่ ${eggCountPerDay} ฟอง` : ''}${drinkPerDay > 0 ? ` + น้ำ ${drinkPerDay} ฿` : ''} = ${Math.round(dailyTotal)} ฿/วัน) อยู่รอดครบ ${monthDays} วันได้จริง และยังมีเงินเหลือ ${formatMoney(monthlyDiff)} สำหรับของหวาน เครื่องดื่ม หรือเก็บสำรอง`;
+        } else {
+            const maxNormalAffordable = Math.floor(avgPerMeal / 5) * 5;
+            const capped = Math.min(55, Math.max(40, maxNormalAffordable));
+            const remPerDay = Math.floor(usablePerDay - (capped * mealsPerDay));
+            const extraHint = remPerDay >= eggPrice
+                ? ` และยังเพิ่มไข่ได้วันละ ${Math.min(mealsPerDay, Math.floor(remPerDay / eggPrice))} ฟอง (+${eggPrice} ฿/ฟอง)`
+                : ' (งดเพิ่มไข่ในวันปกติ)';
+            smartMixHint = `แผนที่เลือกเกินงบเดือนละ ${formatMoney(Math.abs(monthlyDiff))} — เพื่อให้รอดครบ ${monthDays} วันด้วยงบวันละ ${Math.floor(usablePerDay)} ฿ แนะนำปรับเป็นมื้อละ ${capped} ฿ (${mealsPerDay} มื้อ/วัน)${extraHint}`;
+        }
+    }
+
+    return {
+        cal,
+        monthScope,
+        monthDays,
+        mealsPerDay,
+        mealPrice,
+        eggPrice,
+        eggFreq,
+        eggCountPerDay,
+        drinkPerDay,
+        dailyMealCost,
+        dailyEggCost,
+        dailyTotal,
+        weeklyTotal,
+        monthlyTotal,
+        hasBudget,
+        monthlyBudget,
+        weeklyBudget,
+        dailyBudget,
+        monthlyDiff,
+        estDailyKcal,
+        estDailyProtein,
+        comparisonRows,
+        smartMixHint
+    };
 }

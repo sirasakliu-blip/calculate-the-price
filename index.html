@@ -114,6 +114,30 @@
                                         class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 3000">
                                 </div>
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="in-fuel" class="block text-xs font-medium text-muted mb-1.5">ค่าน้ำมันรถ / ค่าเดินทาง</label>
+                                    <div class="flex gap-1.5">
+                                        <input id="in-fuel" type="number" min="0" step="10" oninput="onInputChange()"
+                                            class="w-full min-w-0 rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="เช่น 100">
+                                        <select id="in-fuel-period" onchange="onInputChange()"
+                                            class="shrink-0 rounded-md border border-line bg-surface px-2 py-2.5 sm:py-2 text-xs text-ink focus:outline-none focus:border-brand transition">
+                                            <option value="week">ต่อสัปดาห์</option>
+                                            <option value="month">ต่อเดือน</option>
+                                        </select>
+                                    </div>
+                                    <p id="out-fuel-monthly-hint" class="text-[11px] text-muted mt-1">ไม่บังคับ — เช่น ค่าน้ำมันสัปดาห์ละ 100 ฿ จะหักเป็นรายเดือนให้อัตโนมัติ</p>
+                                </div>
+                                <div>
+                                    <label for="in-month-scope" class="block text-xs font-medium text-muted mb-1.5">ช่วงวันที่ใช้คำนวณ (อิงปฏิทินจริง)</label>
+                                    <select id="in-month-scope" onchange="onInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink focus:outline-none focus:border-brand transition">
+                                        <option id="opt-scope-remaining" value="remaining">นับจากวันนี้ถึงสิ้นเดือน</option>
+                                        <option id="opt-scope-full" value="full">เต็มเดือนนี้</option>
+                                    </select>
+                                    <p id="out-calendar-hint" class="text-[11px] text-muted mt-1">อ้างอิงวันที่จริงของเดือนปัจจุบันอัตโนมัติ (28/29/30/31 วัน)</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -227,7 +251,7 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
                             <div class="border border-line rounded-md p-3.5 bg-canvas">
-                                <p class="text-xs text-muted mb-1">ต่อเดือน (30 วัน)</p>
+                                <p id="out-budget-month-label" class="text-xs text-muted mb-1">ต่อเดือน (30 วัน)</p>
                                 <p id="out-budget-month" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</p>
                             </div>
                             <div class="border border-line rounded-md p-3.5 bg-canvas">
@@ -363,7 +387,19 @@
 
         <!-- TAB 2: แผนอาหาร & ของต้องซื้อ -->
         <section id="tab-plan" class="hidden fade-in space-y-5">
-            <div class="bg-surface border border-line rounded-lg p-5 sm:p-6">
+            <!-- Plan Mode Switcher: Cook vs Eat Out -->
+            <div class="bg-surface border border-line rounded-lg p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold text-ink">รูปแบบการกินอาหาร</p>
+                    <p class="text-[11px] text-muted mt-0.5">เลือกระหว่างซื้อวัตถุดิบมาทำกินเอง หรือซื้อข้าวกินตามร้านเป็นมื้อๆ เพื่อวางแผนอยู่รอด 30–31 วัน</p>
+                </div>
+                <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
+                    <button id="plan-mode-cook" onclick="setPlanMode('cook')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition">ซื้อวัตถุดิบทำกินเอง</button>
+                    <button id="plan-mode-eatout" onclick="setPlanMode('eatout')" class="px-3 py-1.5 rounded text-muted hover:text-ink border border-transparent transition">ซื้อข้าวกินตามร้าน (คิดต่อมื้อ)</button>
+                </div>
+            </div>
+
+            <div id="plan-cook-section" class="bg-surface border border-line rounded-lg p-5 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-line">
                     <div>
                         <h2 class="text-base font-semibold text-ink">แผนวัตถุดิบและรายการของต้องซื้อ</h2>
@@ -470,6 +506,123 @@
                     <p>ปลาดอลลี่ / ซาบะ / กุ้ง: 90–140 kcal, โปรตีน 18–20g</p>
                     <p>ไข่ไก่ (1 ฟอง ~50g): 72 kcal, โปรตีน 6.3g, ไขมัน 4.8g</p>
                     <p>ข้าวสารดิบ: 360 kcal, โปรตีน 7g, คาร์บ 79g | ปลากระป๋อง: โปรตีน 18g</p>
+                </div>
+            </div>
+
+            <!-- Eating-Out Per-Meal Survival Planner Card -->
+            <div id="plan-eatout-section" class="hidden bg-surface border border-line rounded-lg p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink">แผนซื้อข้าวกินตามร้าน (คิดต่อมื้อให้อยู่รอด 1 เดือน)</h2>
+                        <p class="text-xs text-muted mt-0.5">คำนวณค่าข้าวธรรมดา / พิเศษ / เพิ่มไข่ และเทียบกับงบหลังหักค่าน้ำมันและค่าใช้จ่ายคงที่แล้ว</p>
+                    </div>
+                    <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
+                        <button id="eat-scope-remaining" onclick="setMonthScope('remaining')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition">ถึงสิ้นเดือน</button>
+                        <button id="eat-scope-full" onclick="setMonthScope('full')" class="px-3 py-1.5 rounded text-muted hover:text-ink border border-transparent transition">เต็มเดือนนี้</button>
+                    </div>
+                </div>
+
+                <!-- Eating-Out Controls -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-4 border-b border-line">
+                    <div class="space-y-3">
+                        <div>
+                            <span class="block text-xs font-semibold text-ink mb-1.5">ราคาข้าวต่อมื้อ (กดเลือกหรือกรอกเอง)</span>
+                            <div class="flex flex-wrap gap-1.5 text-xs font-medium mb-2">
+                                <button id="eat-price-40" onclick="setEatMealPrice(40)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">40 ฿ ธรรมดา</button>
+                                <button id="eat-price-45" onclick="setEatMealPrice(45)" class="px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">45 ฿ ธรรมดา</button>
+                                <button id="eat-price-50" onclick="setEatMealPrice(50)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">50 ฿ พิเศษ</button>
+                                <button id="eat-price-55" onclick="setEatMealPrice(55)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">55 ฿ พิเศษ</button>
+                                <button id="eat-price-60" onclick="setEatMealPrice(60)" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">60 ฿ พิเศษ</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="in-eat-price" class="block text-[11px] text-muted mb-1">กรอกราคาต่อจานเอง (บาท)</label>
+                                    <input id="in-eat-price" type="number" min="15" max="500" step="5" oninput="onEatOutInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="45">
+                                </div>
+                                <div>
+                                    <label for="in-eat-meals" class="block text-[11px] text-muted mb-1">จำนวนมื้อต่อวัน</label>
+                                    <select id="in-eat-meals" onchange="onEatOutInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition">
+                                        <option value="1">1 มื้อ / วัน</option>
+                                        <option value="2">2 มื้อ / วัน</option>
+                                        <option value="3" selected>3 มื้อ / วัน</option>
+                                        <option value="4">4 มื้อ / วัน</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <span class="block text-xs font-semibold text-ink mb-1.5">เพิ่มไข่ดาว / ไข่เจียว / ไข่ต้ม (+10 ฿)</span>
+                            <div class="flex flex-wrap gap-1.5 text-xs font-medium mb-2">
+                                <button id="eat-egg-none" onclick="setEatEggFreq('none')" class="px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">ไม่เพิ่มไข่</button>
+                                <button id="eat-egg-one" onclick="setEatEggFreq('one')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">วันละ 1 มื้อ</button>
+                                <button id="eat-egg-two" onclick="setEatEggFreq('two')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">วันละ 2 มื้อ</button>
+                                <button id="eat-egg-all" onclick="setEatEggFreq('all')" class="px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition">เพิ่มทุกมื้อ</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="in-eat-egg-price" class="block text-[11px] text-muted mb-1">ราคาเพิ่มไข่ต่อฟอง (บาท)</label>
+                                    <input id="in-eat-egg-price" type="number" min="0" max="100" step="5" oninput="onEatOutInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="10">
+                                </div>
+                                <div>
+                                    <label for="in-eat-drink" class="block text-[11px] text-muted mb-1">ค่าน้ำดื่ม/เครื่องดื่มต่อวัน (บาท)</label>
+                                    <input id="in-eat-drink" type="number" min="0" max="500" step="5" oninput="onEatOutInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="0 (เช่น น้ำฟรี)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eating-Out 3-Card Summary -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="border border-line rounded-md p-4 bg-canvas">
+                        <p id="eatout-budget-label" class="text-xs text-muted">งบค่าอาหารที่มี (30 วัน)</p>
+                        <p id="eatout-budget-val" class="text-xl font-semibold text-ink tabular mt-1">-</p>
+                        <p id="eatout-fuel-note" class="text-[11px] text-muted mt-0.5"></p>
+                    </div>
+                    <div class="border border-line rounded-md p-4 bg-canvas">
+                        <p id="eatout-cost-label" class="text-xs text-muted">ค่าข้าวตามร้านรวม (30 วัน)</p>
+                        <p id="eatout-cost-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</p>
+                        <p id="eatout-cost-breakdown" class="text-[11px] text-muted tabular mt-0.5">-</p>
+                    </div>
+                    <div id="eatout-diff-card" class="border border-brandBorder rounded-md p-4 bg-brandSoft">
+                        <p id="eatout-diff-label" class="text-xs text-brand font-medium">คงเหลือจากงบประมาณ</p>
+                        <p id="eatout-diff-val" class="text-xl font-bold text-brandHover tabular mt-1">-</p>
+                        <p id="eatout-macro-est" class="text-[11px] text-muted mt-0.5"></p>
+                    </div>
+                </div>
+
+                <!-- Smart Mix Survival Hint -->
+                <div id="eatout-smart-hint" class="hidden text-xs text-ink bg-brandSoft/70 border border-brandBorder rounded-md px-3.5 py-2.5 leading-relaxed"></div>
+
+                <!-- Comparison Table: Every Price Tier for 30-31 Days -->
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <h3 class="text-xs font-semibold text-ink">ตารางเทียบเรทราคาข้าวตามร้าน (เช็กทันทีว่าเรทไหนอยู่รอดครบเดือน)</h3>
+                        <span id="eatout-table-sub" class="text-[11px] text-muted">คำนวณจาก 3 มื้อ/วัน · 30 วัน</span>
+                    </div>
+                    <div class="overflow-x-auto border border-line rounded-md">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-canvas border-b border-line text-xs text-muted">
+                                    <th class="py-2.5 px-4 font-medium">รูปแบบการกิน</th>
+                                    <th class="py-2.5 px-4 font-medium text-right">ต่อวัน</th>
+                                    <th class="py-2.5 px-4 font-medium text-right">ต่อสัปดาห์</th>
+                                    <th id="eatout-th-month" class="py-2.5 px-4 font-medium text-right">รวม 30 วัน</th>
+                                    <th class="py-2.5 px-4 font-medium text-right">เทียบกับงบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eatout-compare-tbody" class="divide-y divide-line">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 

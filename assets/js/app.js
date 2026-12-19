@@ -7,6 +7,9 @@ const DEFAULT_STATE = {
     income: null,
     fixed: null,
     savings: null,
+    fuelCost: null,
+    fuelPeriod: 'week',
+    monthScope: 'remaining',
     gender: '',
     age: null,
     weight: null,
@@ -16,7 +19,13 @@ const DEFAULT_STATE = {
     meals: null,
     targetWeight: null,
     pace: 'standard',
+    planMode: 'cook',
     planPeriod: 'week',
+    eatMealPrice: 45,
+    eatMealsPerDay: 3,
+    eatEggPrice: 10,
+    eatEggFreq: 'none',
+    eatDrinkPerDay: 0,
     storeMode: 'multi',
     selectedStores: ['lotus', 'makro', 'seven', 'cj'],
     selectedProteins: [],
@@ -94,6 +103,9 @@ function sanitizeState(raw) {
         income: parseOptionalNum(merged.income, 0, 10000000),
         fixed: parseOptionalNum(merged.fixed, 0, 10000000),
         savings: parseOptionalNum(merged.savings, 0, 10000000),
+        fuelCost: parseOptionalNum(merged.fuelCost, 0, 1000000),
+        fuelPeriod: merged.fuelPeriod === 'month' ? 'month' : 'week',
+        monthScope: merged.monthScope === 'full' ? 'full' : 'remaining',
         gender: merged.gender === 'male' || merged.gender === 'female' ? merged.gender : '',
         age: parseOptionalNum(merged.age, 12, 100),
         weight: parseOptionalNum(merged.weight, 25, 250),
@@ -103,7 +115,13 @@ function sanitizeState(raw) {
         meals: mealsNum === 2 || mealsNum === 3 ? mealsNum : null,
         targetWeight: parseOptionalNum(merged.targetWeight, 25, 250),
         pace: validPaces.includes(merged.pace) ? merged.pace : 'standard',
+        planMode: merged.planMode === 'eatout' ? 'eatout' : 'cook',
         planPeriod: validPeriods.includes(merged.planPeriod) ? merged.planPeriod : DEFAULT_STATE.planPeriod,
+        eatMealPrice: clampNum(merged.eatMealPrice, 15, 500, DEFAULT_STATE.eatMealPrice),
+        eatMealsPerDay: clampNum(merged.eatMealsPerDay, 1, 5, DEFAULT_STATE.eatMealsPerDay),
+        eatEggPrice: clampNum(merged.eatEggPrice, 0, 100, DEFAULT_STATE.eatEggPrice),
+        eatEggFreq: ['none', 'one', 'two', 'all'].includes(merged.eatEggFreq) ? merged.eatEggFreq : 'none',
+        eatDrinkPerDay: clampNum(merged.eatDrinkPerDay, 0, 500, 0),
         storeMode,
         selectedStores: cleanStores,
         selectedProteins: cleanProteins,
@@ -154,6 +172,12 @@ function syncInputs() {
     document.getElementById('in-income').value = state.income !== null ? state.income : '';
     document.getElementById('in-fixed').value = state.fixed !== null ? state.fixed : '';
     document.getElementById('in-savings').value = state.savings !== null ? state.savings : '';
+    const fuelEl = document.getElementById('in-fuel');
+    if (fuelEl) fuelEl.value = state.fuelCost !== null ? state.fuelCost : '';
+    const fuelPeriodEl = document.getElementById('in-fuel-period');
+    if (fuelPeriodEl) fuelPeriodEl.value = state.fuelPeriod;
+    const monthScopeEl = document.getElementById('in-month-scope');
+    if (monthScopeEl) monthScopeEl.value = state.monthScope;
     document.getElementById('in-gender').value = state.gender;
     document.getElementById('in-age').value = state.age !== null ? state.age : '';
     document.getElementById('in-weight').value = state.weight !== null ? state.weight : '';
@@ -163,8 +187,18 @@ function syncInputs() {
     document.getElementById('in-meals').value = state.meals !== null ? String(state.meals) : '';
     document.getElementById('in-target-weight').value = state.targetWeight !== null ? state.targetWeight : '';
     document.getElementById('in-pace').value = state.pace;
+    const eatPriceEl = document.getElementById('in-eat-price');
+    if (eatPriceEl) eatPriceEl.value = state.eatMealPrice;
+    const eatMealsEl = document.getElementById('in-eat-meals');
+    if (eatMealsEl) eatMealsEl.value = String(state.eatMealsPerDay);
+    const eatEggPriceEl = document.getElementById('in-eat-egg-price');
+    if (eatEggPriceEl) eatEggPriceEl.value = state.eatEggPrice;
+    const eatDrinkEl = document.getElementById('in-eat-drink');
+    if (eatDrinkEl) eatDrinkEl.value = state.eatDrinkPerDay > 0 ? state.eatDrinkPerDay : '';
     updateTargetWeightVisibility();
+    setPlanMode(state.planMode, false);
     setPlanPeriod(state.planPeriod, false);
+    renderEatOutControlsUI();
     renderStoreSelectorUI();
     renderIngredientPillsUI();
     setPackFilter(state.packFilter, false);
@@ -184,8 +218,139 @@ function switchTab(tabId) {
     if (tabId === 'prices') renderPriceTable();
 }
 
+function getActiveCalendarDays() {
+    const cal = getCalendarMonthInfo();
+    return state.monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+}
+
 function getPlanPeriodDays() {
-    return state.planPeriod === 'day' ? 1 : (state.planPeriod === 'month' ? 30 : 7);
+    return state.planPeriod === 'day' ? 1 : (state.planPeriod === 'month' ? getActiveCalendarDays() : 7);
+}
+
+function setPlanMode(mode, shouldRender = true) {
+    const validMode = mode === 'eatout' ? 'eatout' : 'cook';
+    state.planMode = validMode;
+    ['cook', 'eatout'].forEach(m => {
+        const btn = document.getElementById('plan-mode-' + m);
+        if (!btn) return;
+        btn.className = m === validMode
+            ? 'px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition'
+            : 'px-3 py-1.5 rounded text-muted hover:text-ink border border-transparent transition';
+    });
+    const cookSec = document.getElementById('plan-cook-section');
+    const eatSec = document.getElementById('plan-eatout-section');
+    const dessertCard = document.getElementById('dessert-card');
+    if (cookSec) cookSec.classList.toggle('hidden', validMode !== 'cook');
+    if (eatSec) eatSec.classList.toggle('hidden', validMode !== 'eatout');
+    if (dessertCard) dessertCard.classList.toggle('hidden', validMode !== 'cook');
+    if (shouldRender) {
+        saveState();
+        renderShoppingList();
+    }
+}
+
+function renderCalendarLabelsUI() {
+    const cal = getCalendarMonthInfo();
+    const optRem = document.getElementById('opt-scope-remaining');
+    if (optRem) {
+        optRem.textContent = `นับจากวันนี้ (${cal.today} - ${cal.daysInMonth} ${cal.monthShort} · เหลือ ${cal.remainingDays} วัน)`;
+    }
+    const optFull = document.getElementById('opt-scope-full');
+    if (optFull) {
+        optFull.textContent = `เต็มเดือน${cal.monthName} (${cal.daysInMonth} วัน)`;
+    }
+    const calHint = document.getElementById('out-calendar-hint');
+    if (calHint) {
+        calHint.textContent = `อ้างอิงปฏิทินจริง: วันนี้ ${cal.todayLabel} (เดือน${cal.monthName}มี ${cal.daysInMonth} วัน · เหลือ ${cal.remainingDays} วันถึงสิ้นเดือน)`;
+    }
+    const periodMonthBtn = document.getElementById('period-month');
+    if (periodMonthBtn) {
+        periodMonthBtn.textContent = state.monthScope === 'full'
+            ? `เต็มเดือน (${cal.daysInMonth} วัน)`
+            : `ถึงสิ้นเดือน (${cal.remainingDays} วัน)`;
+    }
+    const btnRem = document.getElementById('eat-scope-remaining');
+    if (btnRem) {
+        btnRem.textContent = `ถึงสิ้นเดือน (${cal.remainingDays} วัน)`;
+        btnRem.className = state.monthScope === 'remaining'
+            ? 'px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition'
+            : 'px-3 py-1.5 rounded text-muted hover:text-ink border border-transparent transition';
+    }
+    const btnFull = document.getElementById('eat-scope-full');
+    if (btnFull) {
+        btnFull.textContent = `เต็มเดือน${cal.monthShort} (${cal.daysInMonth} วัน)`;
+        btnFull.className = state.monthScope === 'full'
+            ? 'px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition'
+            : 'px-3 py-1.5 rounded text-muted hover:text-ink border border-transparent transition';
+    }
+}
+
+function renderEatOutControlsUI() {
+    renderCalendarLabelsUI();
+    [40, 45, 50, 55, 60].forEach(p => {
+        const btn = document.getElementById('eat-price-' + p);
+        if (!btn) return;
+        btn.className = Number(state.eatMealPrice) === p
+            ? 'px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+    });
+    ['none', 'one', 'two', 'all'].forEach(f => {
+        const btn = document.getElementById('eat-egg-' + f);
+        if (!btn) return;
+        btn.className = state.eatEggFreq === f
+            ? 'px-3 py-1.5 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
+            : 'px-3 py-1.5 rounded-md border border-line bg-surface text-muted hover:text-ink transition';
+    });
+}
+
+function setMonthScope(scope) {
+    state.monthScope = scope === 'full' ? 'full' : 'remaining';
+    const sel = document.getElementById('in-month-scope');
+    if (sel) sel.value = state.monthScope;
+    renderEatOutControlsUI();
+    saveState();
+    calculateAll();
+    if (!document.getElementById('tab-plan').classList.contains('hidden')) {
+        renderShoppingList();
+    }
+}
+
+function setEatMealPrice(price) {
+    state.eatMealPrice = clampNum(price, 15, 500, 45);
+    const el = document.getElementById('in-eat-price');
+    if (el) el.value = state.eatMealPrice;
+    renderEatOutControlsUI();
+    saveState();
+    renderShoppingList();
+}
+
+function setEatEggFreq(freq) {
+    state.eatEggFreq = ['none', 'one', 'two', 'all'].includes(freq) ? freq : 'none';
+    renderEatOutControlsUI();
+    saveState();
+    renderShoppingList();
+}
+
+function onEatOutInputChange() {
+    const priceEl = document.getElementById('in-eat-price');
+    const mealsEl = document.getElementById('in-eat-meals');
+    const eggPriceEl = document.getElementById('in-eat-egg-price');
+    const drinkEl = document.getElementById('in-eat-drink');
+    if (priceEl && priceEl.value !== '') {
+        state.eatMealPrice = clampNum(priceEl.value, 15, 500, state.eatMealPrice);
+    }
+    if (mealsEl) {
+        state.eatMealsPerDay = clampNum(mealsEl.value, 1, 5, 3);
+    }
+    if (eggPriceEl && eggPriceEl.value !== '') {
+        state.eatEggPrice = clampNum(eggPriceEl.value, 0, 100, 10);
+    }
+    if (drinkEl) {
+        state.eatDrinkPerDay = drinkEl.value === '' ? 0 : clampNum(drinkEl.value, 0, 500, 0);
+    }
+    renderEatOutControlsUI();
+    saveState();
+    renderShoppingList();
 }
 
 function setPlanPeriod(period, shouldRender = true) {
@@ -433,6 +598,12 @@ function onInputChange() {
     state.income = parseOptionalNum(document.getElementById('in-income').value, 0, 10000000);
     state.fixed = parseOptionalNum(document.getElementById('in-fixed').value, 0, 10000000);
     state.savings = parseOptionalNum(document.getElementById('in-savings').value, 0, 10000000);
+    const fuelEl = document.getElementById('in-fuel');
+    if (fuelEl) state.fuelCost = parseOptionalNum(fuelEl.value, 0, 1000000);
+    const fuelPeriodEl = document.getElementById('in-fuel-period');
+    if (fuelPeriodEl) state.fuelPeriod = fuelPeriodEl.value === 'month' ? 'month' : 'week';
+    const monthScopeEl = document.getElementById('in-month-scope');
+    if (monthScopeEl) state.monthScope = monthScopeEl.value === 'full' ? 'full' : 'remaining';
     state.gender = rawGender === 'male' || rawGender === 'female' ? rawGender : '';
     state.age = parseOptionalNum(document.getElementById('in-age').value, 12, 100);
     state.weight = parseOptionalNum(document.getElementById('in-weight').value, 25, 250);
@@ -444,6 +615,7 @@ function onInputChange() {
     state.pace = ['slow', 'standard', 'fast'].includes(rawPace) ? rawPace : 'standard';
 
     updateTargetWeightVisibility();
+    renderEatOutControlsUI();
     saveState();
     calculateAll();
 }
@@ -494,8 +666,25 @@ function calculateAll() {
     const result = computeBudgetAndNutrition(state);
 
     // 1. Render Financial Budget
+    renderCalendarLabelsUI();
     const tierBadge = document.getElementById('budget-tier-badge');
     const tierDesc = document.getElementById('out-budget-desc');
+    const monthLabelEl = document.getElementById('out-budget-month-label');
+    if (monthLabelEl) {
+        monthLabelEl.textContent = result.monthScope === 'full'
+            ? `เต็มเดือน${result.cal.monthName} (${result.monthDays} วัน)`
+            : `ถึงสิ้นเดือน (${result.cal.today}–${result.cal.endOfMonthLabel} · ${result.monthDays} วัน)`;
+    }
+    const fuelHintEl = document.getElementById('out-fuel-monthly-hint');
+    if (fuelHintEl) {
+        if (result.monthlyFuel > 0) {
+            fuelHintEl.textContent = state.fuelPeriod === 'week'
+                ? `คิดเป็น ~${formatMoney(result.monthlyFuel)} สำหรับ ${result.monthDays} วัน — หักจากงบค่าอาหารแล้ว`
+                : `หักค่าน้ำมัน ${formatMoney(result.monthlyFuel)} ออกจากงบค่าอาหารแล้ว`;
+        } else {
+            fuelHintEl.textContent = 'ไม่บังคับ — เช่น ค่าน้ำมันสัปดาห์ละ 100 ฿ จะหักตามจำนวนวันจริงให้อัตโนมัติ';
+        }
+    }
 
     if (!result.hasBudget) {
         document.getElementById('out-budget-month').textContent = '-';
@@ -503,24 +692,25 @@ function calculateAll() {
         document.getElementById('out-budget-day').textContent = '-';
         tierBadge.textContent = 'รอกรอกข้อมูล';
         tierBadge.className = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
-        tierDesc.textContent = 'กรอกรายรับ ค่าใช้จ่ายคงที่ และเป้าหมายเงินเก็บทางซ้าย เพื่อคำนวณงบค่าอาหารที่เหลือใช้จริง';
+        tierDesc.textContent = 'กรอกรายรับ ค่าใช้จ่ายคงที่ เป้าหมายเงินเก็บ และค่าน้ำมันทางซ้าย เพื่อคำนวณงบค่าอาหารที่เหลือใช้จริง';
     } else {
         document.getElementById('out-budget-month').textContent = formatMoney(result.monthlyBudget);
         document.getElementById('out-budget-week').textContent = formatMoney(result.weeklyBudget);
         document.getElementById('out-budget-day').textContent = Math.round(result.dailyBudget).toLocaleString('th-TH') + ' ฿';
 
+        const fuelNoteSuffix = result.monthlyFuel > 0 ? ` (หักค่าน้ำมันแล้ว ~${formatMoney(result.monthlyFuel)}/เดือน)` : '';
         if (result.dailyBudget < 60) {
             tierBadge.textContent = 'งบน้อยมาก';
             tierBadge.className = 'text-xs font-medium text-ink bg-canvas border border-line px-2.5 py-0.5 rounded-full';
-            tierDesc.textContent = 'งบต่ำกว่า 60 บาท/วัน: จำเป็นต้องทำอาหารกินเองทั้งหมด เน้นวัตถุดิบหลักราคาประหยัด ได้แก่ ข้าวสาร ไข่ไก่ อกไก่แพ็กใหญ่ และผักหัวที่เก็บได้นาน';
+            tierDesc.textContent = `งบต่ำกว่า 60 บาท/วัน${fuelNoteSuffix}: จำเป็นต้องทำอาหารกินเองทั้งหมด เน้นวัตถุดิบหลักราคาประหยัด ได้แก่ ข้าวสาร ไข่ไก่ อกไก่แพ็กใหญ่ และผักหัวที่เก็บได้นาน`;
         } else if (result.dailyBudget <= 120) {
             tierBadge.textContent = 'งบประหยัด';
             tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
-            tierDesc.textContent = 'งบ 60–120 บาท/วัน: จัดสารอาหารได้ครบถ้วนและโปรตีนถึงเป้าหมายได้จริง แนะนำทำกินเองเป็นหลักและซื้อกับข้าวสลับได้บางมื้อ';
+            tierDesc.textContent = `งบ 60–120 บาท/วัน${fuelNoteSuffix}: จัดสารอาหารได้ครบถ้วนและโปรตีนถึงเป้าหมายได้จริง แนะนำทำกินเองเป็นหลักและซื้อกับข้าวสลับได้บางมื้อ`;
         } else {
             tierBadge.textContent = 'งบสบาย';
             tierBadge.className = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
-            tierDesc.textContent = 'งบมากกว่า 120 บาท/วัน: สามารถเลือกวัตถุดิบและเมนูได้หลากหลายมากขึ้น โดยยังคงคุมงบประมาณรายเดือนได้';
+            tierDesc.textContent = `งบมากกว่า 120 บาท/วัน${fuelNoteSuffix}: สามารถเลือกวัตถุดิบหรือซื้อข้าวกินตามร้านได้หลากหลาย โดยยังคงคุมงบประมาณรายเดือนได้`;
         }
     }
 
@@ -556,7 +746,17 @@ function calculateAll() {
         guideStepsList.classList.add('hidden');
         document.getElementById('age-height-box').classList.add('hidden');
 
-        lastCalc = { hasBudget: result.hasBudget, hasNutrition: false, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
+        lastCalc = {
+            hasBudget: result.hasBudget,
+            hasNutrition: false,
+            monthDays: result.monthDays,
+            monthlyFuel: result.monthlyFuel,
+            monthlyBudget: result.monthlyBudget,
+            weeklyBudget: result.weeklyBudget,
+            dailyBudget: result.dailyBudget,
+            dailyCost: null,
+            plan: null
+        };
         rcBox.className = 'bg-surface border border-line rounded-lg p-5';
         rcStatus.textContent = 'รอกรอกข้อมูล';
         rcStatus.className = 'text-xs font-medium text-muted';
@@ -656,7 +856,18 @@ function calculateAll() {
     );
 
     if (!shopping) {
-        lastCalc = { hasBudget: result.hasBudget, hasNutrition: true, emptySelection: false, dailyBudget: result.dailyBudget, dailyCost: null, plan: null };
+        lastCalc = {
+            hasBudget: result.hasBudget,
+            hasNutrition: true,
+            emptySelection: false,
+            monthDays: result.monthDays,
+            monthlyFuel: result.monthlyFuel,
+            monthlyBudget: result.monthlyBudget,
+            weeklyBudget: result.weeklyBudget,
+            dailyBudget: result.dailyBudget,
+            dailyCost: null,
+            plan: null
+        };
         if (priceLoadState === 'loading') {
             rcBox.className = 'bg-surface border border-line rounded-lg p-5';
             rcStatus.textContent = 'กำลังโหลดราคา';
@@ -679,6 +890,10 @@ function calculateAll() {
             hasBudget: result.hasBudget,
             hasNutrition: true,
             emptySelection: true,
+            monthDays: result.monthDays,
+            monthlyFuel: result.monthlyFuel,
+            monthlyBudget: result.monthlyBudget,
+            weeklyBudget: result.weeklyBudget,
             dailyBudget: result.dailyBudget,
             dailyCost: null,
             plan: [],
@@ -698,6 +913,10 @@ function calculateAll() {
         hasBudget: result.hasBudget,
         hasNutrition: true,
         emptySelection: false,
+        monthDays: result.monthDays,
+        monthlyFuel: result.monthlyFuel,
+        monthlyBudget: result.monthlyBudget,
+        weeklyBudget: result.weeklyBudget,
         dailyBudget: result.dailyBudget,
         dailyCost: shopping.dailyCost,
         periodCheckoutCost: shopping.periodCheckoutCost,
@@ -737,9 +956,117 @@ function calculateAll() {
     }
 }
 
+function renderEatOutPlan() {
+    const eo = computeEatingOutPlan(state, lastCalc);
+    renderEatOutControlsUI();
+    const periodRangeLabel = eo.monthScope === 'full'
+        ? `เต็มเดือน${eo.cal.monthName} (${eo.monthDays} วัน)`
+        : `${eo.cal.today}–${eo.cal.endOfMonthLabel} (เหลือ ${eo.monthDays} วัน)`;
+
+    document.getElementById('eatout-budget-label').textContent = `งบค่าอาหารที่มี (${periodRangeLabel})`;
+    document.getElementById('eatout-budget-val').textContent = eo.hasBudget ? formatMoney(eo.monthlyBudget) : '-';
+    const fuelNoteEl = document.getElementById('eatout-fuel-note');
+    if (fuelNoteEl) {
+        if (!eo.hasBudget) {
+            fuelNoteEl.textContent = 'กรอกรายรับในแท็บแรกเพื่อเทียบงบจริง';
+        } else if (lastCalc.monthlyFuel > 0) {
+            fuelNoteEl.textContent = `เฉลี่ย ${Math.round(eo.dailyBudget)} ฿/วัน (หักค่าน้ำมัน ~${formatMoney(lastCalc.monthlyFuel)} แล้ว)`;
+        } else {
+            fuelNoteEl.textContent = `เฉลี่ย ${Math.round(eo.dailyBudget)} ฿/วัน (${formatMoney(eo.weeklyBudget)}/สัปดาห์)`;
+        }
+    }
+
+    document.getElementById('eatout-cost-label').textContent = `ค่าข้าวตามร้านรวม (${eo.monthDays} วัน)`;
+    document.getElementById('eatout-cost-val').textContent = formatMoney(eo.monthlyTotal);
+    document.getElementById('eatout-cost-breakdown').textContent =
+        `${Math.round(eo.dailyTotal).toLocaleString('th-TH')} ฿/วัน · ${formatMoney(eo.weeklyTotal)}/สัปดาห์`;
+
+    const diffCard = document.getElementById('eatout-diff-card');
+    const diffLabel = document.getElementById('eatout-diff-label');
+    const diffVal = document.getElementById('eatout-diff-val');
+    const macroEst = document.getElementById('eatout-macro-est');
+    if (macroEst) {
+        macroEst.textContent = `ประเมินสารอาหาร ~${eo.estDailyKcal.toLocaleString('th-TH')} kcal · โปรตีน ~${eo.estDailyProtein} g/วัน`;
+    }
+
+    if (!eo.hasBudget) {
+        diffCard.className = 'border border-line rounded-md p-4 bg-canvas';
+        diffLabel.textContent = 'ส่วนต่างงบประมาณ (รอกรอกงบ)';
+        diffLabel.className = 'text-xs text-muted';
+        diffVal.textContent = '-';
+        diffVal.className = 'text-xl font-bold text-muted tabular mt-1';
+    } else if (eo.monthlyDiff >= 0) {
+        diffCard.className = 'border border-brandBorder rounded-md p-4 bg-brandSoft';
+        diffLabel.textContent = `อยู่รอดครบ ${eo.monthDays} วัน (คงเหลือ)`;
+        diffLabel.className = 'text-xs text-brand font-medium';
+        diffVal.textContent = '+' + formatMoney(eo.monthlyDiff);
+        diffVal.className = 'text-xl font-bold text-brandHover tabular mt-1';
+    } else {
+        diffCard.className = 'border border-amber-300 rounded-md p-4 bg-amber-50/40';
+        diffLabel.textContent = `เกินงบประมาณ (${eo.monthDays} วัน)`;
+        diffLabel.className = 'text-xs text-amber-700 font-medium';
+        diffVal.textContent = formatMoney(eo.monthlyDiff);
+        diffVal.className = 'text-xl font-bold text-amber-700 tabular mt-1';
+    }
+
+    const hintEl = document.getElementById('eatout-smart-hint');
+    if (hintEl) {
+        if (eo.smartMixHint) {
+            hintEl.textContent = eo.smartMixHint;
+            hintEl.classList.remove('hidden');
+        } else {
+            hintEl.classList.add('hidden');
+        }
+    }
+
+    const subEl = document.getElementById('eatout-table-sub');
+    if (subEl) {
+        subEl.textContent = `คำนวณจาก ${eo.mealsPerDay} มื้อ/วัน · ${eo.monthDays} วัน${eo.drinkPerDay > 0 ? ` · รวมค่าน้ำ ${eo.drinkPerDay} ฿/วัน` : ''}`;
+    }
+    const thMonth = document.getElementById('eatout-th-month');
+    if (thMonth) thMonth.textContent = `รวม ${eo.monthDays} วัน`;
+
+    const tbody = document.getElementById('eatout-compare-tbody');
+    if (tbody) {
+        tbody.innerHTML = eo.comparisonRows.map(row => {
+            const isCurrent = row.mealPrice === eo.mealPrice && row.eggsPerDay === eo.eggCountPerDay;
+            let statusHtml = '<span class="text-xs text-muted">-</span>';
+            if (row.status === 'ok') {
+                statusHtml = `<span class="text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2 py-0.5 rounded-full whitespace-nowrap">อยู่รอด (+${formatMoney(row.monthlyDiff)})</span>`;
+            } else if (row.status === 'tight') {
+                statusHtml = `<span class="text-xs font-medium text-ink bg-canvas border border-line px-2 py-0.5 rounded-full whitespace-nowrap">พอดีงบ (+${formatMoney(row.monthlyDiff)})</span>`;
+            } else if (row.status === 'over') {
+                statusHtml = `<span class="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">เกินงบ ${formatMoney(row.monthlyDiff)}</span>`;
+            }
+            return `
+                <tr class="${isCurrent ? 'bg-brandSoft/50' : 'hover:bg-canvas/60'} transition">
+                    <td class="py-2.5 px-4 text-xs sm:text-sm font-medium text-ink">
+                        ${escapeHtml(row.label)}${isCurrent ? '<span class="ml-1.5 text-[10px] font-semibold text-brandHover bg-surface border border-brandBorder px-1.5 py-0.5 rounded">แผนปัจจุบัน</span>' : ''}
+                    </td>
+                    <td class="py-2.5 px-4 text-right text-xs sm:text-sm text-ink tabular whitespace-nowrap">${formatMoney(row.dailyCost)}</td>
+                    <td class="py-2.5 px-4 text-right text-xs sm:text-sm text-muted tabular whitespace-nowrap">${formatMoney(row.weeklyCost)}</td>
+                    <td class="py-2.5 px-4 text-right text-xs sm:text-sm font-semibold text-ink tabular whitespace-nowrap">${formatMoney(row.monthlyCost)}</td>
+                    <td class="py-2.5 px-4 text-right whitespace-nowrap">${statusHtml}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+}
+
 function renderShoppingList() {
-    const mult = state.planPeriod === 'day' ? 1 : (state.planPeriod === 'week' ? 7 : 30);
-    const labelText = state.planPeriod === 'day' ? 'รายวัน' : (state.planPeriod === 'week' ? 'รายสัปดาห์ (7 วัน)' : 'รายเดือน (30 วัน)');
+    if (state.planMode === 'eatout') {
+        renderEatOutPlan();
+        return;
+    }
+
+    const cal = getCalendarMonthInfo();
+    const activeMonthDays = state.monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
+    const mult = state.planPeriod === 'day' ? 1 : (state.planPeriod === 'week' ? 7 : activeMonthDays);
+    const labelText = state.planPeriod === 'day'
+        ? 'รายวัน'
+        : (state.planPeriod === 'week'
+            ? 'รายสัปดาห์ (7 วัน)'
+            : (state.monthScope === 'full' ? `เต็มเดือน${cal.monthName} (${activeMonthDays} วัน)` : `ถึงสิ้นเดือน (${cal.today}–${cal.endOfMonthLabel} · ${activeMonthDays} วัน)`));
 
     const proteinNoteEl = document.getElementById('plan-protein-note');
     if (proteinNoteEl) {
@@ -967,6 +1294,8 @@ function renderDessertSection(surplusBudget, labelText) {
         noticeEl.classList.remove('hidden');
         if (priceLoadState === 'loading') {
             noticeEl.textContent = 'กำลังโหลดข้อมูลราคาของหวาน เครื่องดื่ม และมาม่า...';
+        } else if (state.planMode === 'eatout' && !lastCalc.hasBudget) {
+            noticeEl.textContent = 'กรุณากรอกข้อมูลรายรับและค่าใช้จ่ายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อให้ระบบคำนวณงบส่วนต่างหลังหักค่าข้าวตามร้าน';
         } else if (!lastCalc.hasBudget || !lastCalc.hasNutrition) {
             noticeEl.textContent = 'กรุณากรอกข้อมูลการเงินและร่างกายในแท็บ "คำนวณงบ & เป้าหมาย" ก่อน เพื่อให้ระบบคำนวณงบส่วนต่างสำหรับเลือกของหวาน เครื่องดื่ม และมาม่า';
         } else if (lastCalc.emptySelection) {

@@ -1,0 +1,1196 @@
+{
+  "updatedAt": "20 ธ.ค. 2569",
+  "source": "automated-daily-snapshot",
+  "items": [
+    {
+      "id": "chicken_aro",
+      "group": "chicken_breast",
+      "groupLabel": "อกไก่ดิบ (ลอกหนัง)",
+      "category": "essential",
+      "brand": "aro",
+      "name": "เนื้ออกไก่ลอกหนังสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": null,
+        "makro": 79,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "chicken_lotus",
+      "group": "chicken_breast",
+      "groupLabel": "อกไก่ดิบ (ลอกหนัง)",
+      "category": "essential",
+      "brand": "Lotus's",
+      "name": "อกไก่สดลอกหนังแพ็กสุดคุ้ม",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 82,
+        "makro": null,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "chicken_cp",
+      "group": "chicken_breast",
+      "groupLabel": "อกไก่ดิบ (ลอกหนัง)",
+      "category": "essential",
+      "brand": "CP",
+      "name": "อกไก่สดลอกหนัง",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 85,
+        "makro": 84,
+        "seven": 109,
+        "cj": 89
+      }
+    },
+    {
+      "id": "chicken_betagro",
+      "group": "chicken_breast",
+      "groupLabel": "อกไก่ดิบ (ลอกหนัง)",
+      "category": "essential",
+      "brand": "Betagro",
+      "name": "อกไก่ลอกหนังอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 89,
+        "makro": 85,
+        "seven": null,
+        "cj": 88
+      }
+    },
+    {
+      "id": "chicken_tfg",
+      "group": "chicken_breast",
+      "groupLabel": "อกไก่ดิบ (ลอกหนัง)",
+      "category": "essential",
+      "brand": "ไทยฟู้ดส์",
+      "name": "อกไก่ลอกหนังสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 84,
+        "makro": 81,
+        "seven": null,
+        "cj": 85
+      }
+    },
+    {
+      "id": "eggs_aro_30",
+      "group": "eggs",
+      "groupLabel": "ไข่ไก่สด เบอร์ 2",
+      "category": "essential",
+      "brand": "aro",
+      "name": "ไข่ไก่สด เบอร์ 2 แผงใหญ่",
+      "unit": "30 ฟอง",
+      "baseAmount": 30,
+      "prices": {
+        "lotus": null,
+        "makro": 139,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "eggs_lotus_30",
+      "group": "eggs",
+      "groupLabel": "ไข่ไก่สด เบอร์ 2",
+      "category": "essential",
+      "brand": "Lotus's",
+      "name": "ไข่ไก่สด เบอร์ 2 แผงใหญ่",
+      "unit": "30 ฟอง",
+      "baseAmount": 30,
+      "prices": {
+        "lotus": 142,
+        "makro": null,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "eggs_cp_10",
+      "group": "eggs",
+      "groupLabel": "ไข่ไก่สด เบอร์ 2",
+      "category": "essential",
+      "brand": "CP",
+      "name": "ไข่ไก่สด เบอร์ 2 แพ็กกล่อง",
+      "unit": "10 ฟอง",
+      "baseAmount": 10,
+      "prices": {
+        "lotus": 52,
+        "makro": 49,
+        "seven": 55,
+        "cj": 50
+      }
+    },
+    {
+      "id": "eggs_betagro_10",
+      "group": "eggs",
+      "groupLabel": "ไข่ไก่สด เบอร์ 2",
+      "category": "essential",
+      "brand": "Betagro",
+      "name": "ไข่ไก่สดอนามัย เบอร์ 2",
+      "unit": "10 ฟอง",
+      "baseAmount": 10,
+      "prices": {
+        "lotus": 54,
+        "makro": 51,
+        "seven": 56,
+        "cj": 52
+      }
+    },
+    {
+      "id": "eggs_cp_4",
+      "group": "eggs",
+      "groupLabel": "ไข่ไก่สด เบอร์ 2",
+      "category": "essential",
+      "brand": "CP",
+      "name": "ไข่ไก่สด เบอร์ 2 แพ็กเล็ก",
+      "unit": "4 ฟอง",
+      "baseAmount": 4,
+      "prices": {
+        "lotus": 24,
+        "makro": null,
+        "seven": 25,
+        "cj": 23
+      }
+    },
+    {
+      "id": "rice_aro_5kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "aro",
+      "name": "ข้าวขาว 5% ถุงใหญ่",
+      "unit": "5 กก.",
+      "baseAmount": 5,
+      "prices": {
+        "lotus": null,
+        "makro": 149,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "rice_lotus_5kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "Lotus's",
+      "name": "ข้าวขาว 5% ถุง 5 กก.",
+      "unit": "5 กก.",
+      "baseAmount": 5,
+      "prices": {
+        "lotus": 152,
+        "makro": null,
+        "seven": null,
+        "cj": null
+      }
+    },
+    {
+      "id": "rice_hongthong_5kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "หงษ์ทอง",
+      "name": "ข้าวหอมผสม ถุง 5 กก.",
+      "unit": "5 กก.",
+      "baseAmount": 5,
+      "prices": {
+        "lotus": 165,
+        "makro": 159,
+        "seven": 179,
+        "cj": 162
+      }
+    },
+    {
+      "id": "rice_chat_5kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "ตราฉัตร",
+      "name": "ข้าวขาวเสาไห้ / ข้าวขาว 5%",
+      "unit": "5 กก.",
+      "baseAmount": 5,
+      "prices": {
+        "lotus": 169,
+        "makro": 162,
+        "seven": 185,
+        "cj": 168
+      }
+    },
+    {
+      "id": "rice_panomrung_5kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "พนมรุ้ง",
+      "name": "ข้าวขาวเสาไห้ ถุง 5 กก.",
+      "unit": "5 กก.",
+      "baseAmount": 5,
+      "prices": {
+        "lotus": 159,
+        "makro": 155,
+        "seven": null,
+        "cj": 158
+      }
+    },
+    {
+      "id": "rice_chat_2kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "ตราฉัตร",
+      "name": "ข้าวขาว / หอมผสม ถุงเล็ก 2 กก.",
+      "unit": "2 กก.",
+      "baseAmount": 2,
+      "prices": {
+        "lotus": 75,
+        "makro": 72,
+        "seven": 79,
+        "cj": 74
+      }
+    },
+    {
+      "id": "rice_hongthong_2kg",
+      "group": "rice",
+      "groupLabel": "ข้าวสาร",
+      "category": "essential",
+      "brand": "หงษ์ทอง",
+      "name": "ข้าวหอมผสม ถุงเล็ก 2 กก.",
+      "unit": "2 กก.",
+      "baseAmount": 2,
+      "prices": {
+        "lotus": 79,
+        "makro": 75,
+        "seven": 85,
+        "cj": 78
+      }
+    },
+    {
+      "id": "canned_fish_roza",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "โรซ่า",
+      "name": "ปลาแมคเคอเรลในซอสมะเขือเทศ 155 ก.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 19,
+        "makro": 18.7,
+        "seven": 21,
+        "cj": 19
+      }
+    },
+    {
+      "id": "canned_fish_3chefs",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "สามแม่ครัว",
+      "name": "ปลาซาร์ดีนในซอสมะเขือเทศ 155 ก.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 20,
+        "makro": 19.5,
+        "seven": 22,
+        "cj": 20
+      }
+    },
+    {
+      "id": "canned_fish_pumpui",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "ปุ้มปุ้ย",
+      "name": "ปลาแมคเคอเรลในซอสมะเขือเทศ 155 ก.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 21,
+        "makro": 20,
+        "seven": 23,
+        "cj": 21
+      }
+    },
+    {
+      "id": "canned_fish_maekrua",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "ตราแม่ครัว",
+      "name": "ปลาแมคเคอเรลในซอสมะเขือเทศ 155 ก.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 19.5,
+        "makro": 18.9,
+        "seven": 21,
+        "cj": 19
+      }
+    },
+    {
+      "id": "canned_fish_roza_200",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "โรซ่า",
+      "name": "ปลาแมคเคอเรลในซอสมะเขือเทศ กระป๋องใหญ่ 200 ก.",
+      "unit": "1 กระป๋องใหญ่",
+      "baseAmount": 1.3,
+      "prices": {
+        "lotus": 26,
+        "makro": 24.5,
+        "seven": 28,
+        "cj": 26
+      }
+    },
+    {
+      "id": "canned_fish_3chefs_200",
+      "group": "canned_fish",
+      "groupLabel": "ปลากระป๋องในซอสมะเขือเทศ",
+      "category": "essential",
+      "brand": "สามแม่ครัว",
+      "name": "ปลาซาร์ดีนในซอสมะเขือเทศ กระป๋องใหญ่ 200 ก.",
+      "unit": "1 กระป๋องใหญ่",
+      "baseAmount": 1.3,
+      "prices": {
+        "lotus": 27,
+        "makro": 25.5,
+        "seven": 29,
+        "cj": 27
+      }
+    },
+    {
+      "id": "canned_tuna_sealect",
+      "group": "canned_tuna",
+      "groupLabel": "ทูน่ากระป๋อง (โปรตีนทางเลือก)",
+      "category": "essential",
+      "brand": "ซีเล็ค",
+      "name": "ทูน่าสเต็กในน้ำแร่ 165 ก.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 44,
+        "makro": 41,
+        "seven": 47,
+        "cj": 43
+      }
+    },
+    {
+      "id": "cabbage_fresh",
+      "group": "cabbage",
+      "groupLabel": "ผักสด",
+      "category": "essential",
+      "brand": "ผักสดชั่งกิโล",
+      "name": "กะหล่ำปลีสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 39,
+        "makro": 32,
+        "seven": 55,
+        "cj": 35
+      }
+    },
+    {
+      "id": "chinese_cabbage_fresh",
+      "group": "chinese_cabbage",
+      "groupLabel": "ผักสด",
+      "category": "essential",
+      "brand": "ผักสดชั่งกิโล",
+      "name": "ผักกาดขาวสด",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 45,
+        "makro": 38,
+        "seven": 59,
+        "cj": 42
+      }
+    },
+    {
+      "id": "pork_cp",
+      "group": "pork_mince",
+      "groupLabel": "หมูบด (ติดมันน้อย)",
+      "category": "essential",
+      "brand": "CP",
+      "name": "หมูบดติดมันน้อย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 159,
+        "makro": 149,
+        "seven": 189,
+        "cj": 155
+      }
+    },
+    {
+      "id": "pork_betagro",
+      "group": "pork_mince",
+      "groupLabel": "หมูบด (ติดมันน้อย)",
+      "category": "essential",
+      "brand": "Betagro",
+      "name": "หมูบดอนามัย",
+      "unit": "1 กก.",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 165,
+        "makro": 155,
+        "seven": null,
+        "cj": 159
+      }
+    },
+    {
+      "id": "oil_morakot_500ml",
+      "group": "oil",
+      "groupLabel": "น้ำมันพืช",
+      "category": "essential",
+      "brand": "มรกต",
+      "name": "น้ำมันปาล์ม ขวดเล็ก 500 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 0.5,
+      "prices": {
+        "lotus": 30,
+        "makro": 28,
+        "seven": 33,
+        "cj": 29
+      }
+    },
+    {
+      "id": "oil_morakot_1l",
+      "group": "oil",
+      "groupLabel": "น้ำมันพืช",
+      "category": "essential",
+      "brand": "มรกต",
+      "name": "น้ำมันปาล์ม 1 ลิตร",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 52,
+        "makro": 49,
+        "seven": 58,
+        "cj": 51
+      }
+    },
+    {
+      "id": "oil_angoon_1l",
+      "group": "oil",
+      "groupLabel": "น้ำมันพืช",
+      "category": "essential",
+      "brand": "องุ่น",
+      "name": "น้ำมันถั่วเหลือง 1 ลิตร",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 59,
+        "makro": 55,
+        "seven": 65,
+        "cj": 57
+      }
+    },
+    {
+      "id": "soy_deksomboon_300",
+      "group": "soy_sauce",
+      "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
+      "category": "essential",
+      "brand": "เด็กสมบูรณ์",
+      "name": "ซีอิ๊วขาวสูตร 1 ขวดเล็ก (300 มล.)",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 32,
+        "makro": 29,
+        "seven": 35,
+        "cj": 30
+      }
+    },
+    {
+      "id": "soy_deksomboon_700",
+      "group": "soy_sauce",
+      "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
+      "category": "essential",
+      "brand": "เด็กสมบูรณ์",
+      "name": "ซีอิ๊วขาวสูตร 1 ขวดใหญ่ (700 มล.)",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 2.33,
+      "prices": {
+        "lotus": 56,
+        "makro": 52,
+        "seven": 62,
+        "cj": 55
+      }
+    },
+    {
+      "id": "soy_phukhaothong_200",
+      "group": "soy_sauce",
+      "groupLabel": "ซอสปรุงรส / ซีอิ๊วขาว",
+      "category": "essential",
+      "brand": "ภูเขาทอง",
+      "name": "ซอสปรุงรสฝาเขียว (200 มล.)",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "prices": {
+        "lotus": 23,
+        "makro": 21,
+        "seven": 25,
+        "cj": 22
+      }
+    },
+    {
+      "id": "yogurt_dutchie",
+      "group": "yogurt",
+      "groupLabel": "ของหวาน: โยเกิร์ต",
+      "category": "dessert",
+      "brand": "ดัชชี่",
+      "name": "โยเกิร์ตรสธรรมชาติ / วุ้นมะพร้าว 135 ก.",
+      "unit": "1 ถ้วย",
+      "baseAmount": 1,
+      "kcal": 110,
+      "prices": {
+        "lotus": 15,
+        "makro": 14,
+        "seven": 16,
+        "cj": 15
+      }
+    },
+    {
+      "id": "yogurt_meiji_bulgaria",
+      "group": "yogurt",
+      "groupLabel": "ของหวาน: โยเกิร์ต",
+      "category": "dessert",
+      "brand": "เมจิ บัลแกเรีย",
+      "name": "โยเกิร์ตรสธรรมชาติ 110 ก.",
+      "unit": "1 ถ้วย",
+      "baseAmount": 1,
+      "kcal": 90,
+      "prices": {
+        "lotus": 20,
+        "makro": 18.5,
+        "seven": 22,
+        "cj": 20
+      }
+    },
+    {
+      "id": "grass_jelly_chakangrao",
+      "group": "grass_jelly",
+      "groupLabel": "ของหวาน: ขนมถ้วยเย็น",
+      "category": "dessert",
+      "brand": "เฉาก๊วยชากังราว",
+      "name": "เฉาก๊วยพร้อมทานแบบถ้วย 180 ก.",
+      "unit": "1 ถ้วย",
+      "baseAmount": 1,
+      "kcal": 120,
+      "prices": {
+        "lotus": 14,
+        "makro": 12,
+        "seven": 15,
+        "cj": 13
+      }
+    },
+    {
+      "id": "ice_cream_wall_paddlepop",
+      "group": "ice_cream",
+      "groupLabel": "ของหวาน: ไอศกรีม",
+      "category": "dessert",
+      "brand": "วอลล์",
+      "name": "แพดเดิ้ลป๊อป เรนโบว์ / ช็อกโก้",
+      "unit": "1 แท่ง",
+      "baseAmount": 1,
+      "kcal": 130,
+      "prices": {
+        "lotus": 15,
+        "makro": 13,
+        "seven": 15,
+        "cj": 15
+      }
+    },
+    {
+      "id": "ice_cream_wall_cornetto",
+      "group": "ice_cream",
+      "groupLabel": "ของหวาน: ไอศกรีม",
+      "category": "dessert",
+      "brand": "วอลล์",
+      "name": "คอร์นเนตโต คลาสสิก 1 โคน",
+      "unit": "1 โคน",
+      "baseAmount": 1,
+      "kcal": 210,
+      "prices": {
+        "lotus": 25,
+        "makro": 22,
+        "seven": 25,
+        "cj": 25
+      }
+    },
+    {
+      "id": "ice_cream_nestle_milo",
+      "group": "ice_cream",
+      "groupLabel": "ของหวาน: ไอศกรีม",
+      "category": "dessert",
+      "brand": "เนสท์เล่",
+      "name": "ไอศกรีมไมโลแท่ง / ไมโลคัพ",
+      "unit": "1 แท่ง",
+      "baseAmount": 1,
+      "kcal": 150,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 15,
+        "cj": 15
+      }
+    },
+    {
+      "id": "snack_pocky_choco",
+      "group": "chocolate_snack",
+      "groupLabel": "ของหวาน: ขนมช็อกโกแลต",
+      "category": "dessert",
+      "brand": "กูลิโกะ ป๊อกกี้",
+      "name": "บิสกิตแท่งรสช็อกโกแลต 47 ก.",
+      "unit": "1 กล่อง",
+      "baseAmount": 1,
+      "kcal": 230,
+      "prices": {
+        "lotus": 20,
+        "makro": 18,
+        "seven": 22,
+        "cj": 20
+      }
+    },
+    {
+      "id": "bakery_lepan_banana",
+      "group": "bakery_dessert",
+      "groupLabel": "ของหวาน: เบเกอรี่",
+      "category": "dessert",
+      "brand": "เลอแปง",
+      "name": "เค้กกล้วยหอม 1 ชิ้น",
+      "unit": "1 ชิ้น",
+      "baseAmount": 1,
+      "kcal": 210,
+      "prices": {
+        "lotus": null,
+        "makro": null,
+        "seven": 15,
+        "cj": null
+      }
+    },
+    {
+      "id": "bakery_farmhouse_dorayaki",
+      "group": "bakery_dessert",
+      "groupLabel": "ของหวาน: เบเกอรี่",
+      "category": "dessert",
+      "brand": "ฟาร์มเฮ้าส์",
+      "name": "โดรายากิไส้ถั่วแดง / ครีม 1 ชิ้น",
+      "unit": "1 ชิ้น",
+      "baseAmount": 1,
+      "kcal": 190,
+      "prices": {
+        "lotus": 18,
+        "makro": 16,
+        "seven": 20,
+        "cj": 18
+      }
+    },
+    {
+      "id": "drink_coke_zero_325",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ซีโร่",
+      "name": "น้ำอัดลมสูตรไม่มีน้ำตาล กระป๋อง 325 มล.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 16,
+        "makro": 14.5,
+        "seven": 17,
+        "cj": 16
+      }
+    },
+    {
+      "id": "drink_coke_zero_1250",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ซีโร่",
+      "name": "น้ำอัดลมสูตรไม่มีน้ำตาล ขวดใหญ่ 1.25 ลิตร",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 32,
+        "makro": 29,
+        "seven": 35,
+        "cj": 32
+      }
+    },
+    {
+      "id": "drink_coke_orig_325",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า กระป๋อง 325 มล.",
+      "unit": "1 กระป๋อง",
+      "baseAmount": 1,
+      "kcal": 140,
+      "prices": {
+        "lotus": 16,
+        "makro": 14.5,
+        "seven": 17,
+        "cj": 16
+      }
+    },
+    {
+      "id": "drink_coke_orig_1250",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "โค้ก ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า ขวดใหญ่ 1.25 ลิตร",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 520,
+      "prices": {
+        "lotus": 32,
+        "makro": 29,
+        "seven": 35,
+        "cj": 32
+      }
+    },
+    {
+      "id": "drink_pepsi_max_345",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เป๊ปซี่",
+      "name": "เป๊ปซี่ ไม่มีน้ำตาล ขวดเล็ก 345 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 14,
+        "makro": 12.5,
+        "seven": 15,
+        "cj": 14
+      }
+    },
+    {
+      "id": "drink_pepsi_max_1450",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เป๊ปซี่",
+      "name": "เป๊ปซี่ ไม่มีน้ำตาล ขวดใหญ่ 1.45 ลิตร",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 33,
+        "makro": 30,
+        "seven": 36,
+        "cj": 33
+      }
+    },
+    {
+      "id": "drink_pepsi_orig_345",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เป๊ปซี่ ออริจินัล",
+      "name": "น้ำอัดลมรสโคล่า ขวดเล็ก 345 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "kcal": 140,
+      "prices": {
+        "lotus": 14,
+        "makro": 12.5,
+        "seven": 15,
+        "cj": 14
+      }
+    },
+    {
+      "id": "drink_est_cola_360",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เอส โคล่า",
+      "name": "น้ำอัดลมรสโคล่า ขวดเล็ก 360 มล.",
+      "unit": "1 ขวดเล็ก",
+      "baseAmount": 1,
+      "kcal": 140,
+      "prices": {
+        "lotus": 12,
+        "makro": 10.5,
+        "seven": 13,
+        "cj": 12
+      }
+    },
+    {
+      "id": "drink_est_cola_1600",
+      "group": "soda_drink",
+      "groupLabel": "เครื่องดื่ม: น้ำอัดลม",
+      "category": "drink",
+      "brand": "เอส โคล่า",
+      "name": "น้ำอัดลมรสโคล่า ขวดใหญ่ 1.6 ลิตร",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 600,
+      "prices": {
+        "lotus": 32,
+        "makro": 29,
+        "seven": 35,
+        "cj": 32
+      }
+    },
+    {
+      "id": "drink_oishi_greentea_350",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "โออิชิ กรีนที",
+      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว 350 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 90,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 16,
+        "cj": 15
+      }
+    },
+    {
+      "id": "drink_oishi_orig_500",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "โออิชิ กรีนที",
+      "name": "ชาเขียวรสต้นตำรับ / ข้าวญี่ปุ่น 500 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 120,
+      "prices": {
+        "lotus": 20,
+        "makro": 18,
+        "seven": 20,
+        "cj": 20
+      }
+    },
+    {
+      "id": "drink_oishi_nosugar_500",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "โออิชิ กรีนที",
+      "name": "ชาเขียวสูตรไม่มีน้ำตาล 500 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 20,
+        "makro": 18,
+        "seven": 20,
+        "cj": 20
+      }
+    },
+    {
+      "id": "drink_oishi_honeylemon_800",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "โออิชิ กรีนที",
+      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว ขวดใหญ่ 800 มล.",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 200,
+      "prices": {
+        "lotus": 28,
+        "makro": 25,
+        "seven": 30,
+        "cj": 28
+      }
+    },
+    {
+      "id": "drink_ichitan_greentea_420",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "อิชิตัน กรีนที",
+      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว 420 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 110,
+      "prices": {
+        "lotus": 18,
+        "makro": 16,
+        "seven": 20,
+        "cj": 18
+      }
+    },
+    {
+      "id": "drink_ichitan_honeylemon_840",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "อิชิตัน กรีนที",
+      "name": "ชาเขียวรสน้ำผึ้งผสมมะนาว ขวดใหญ่ 840 มล.",
+      "unit": "1 ขวดใหญ่",
+      "baseAmount": 1,
+      "kcal": 220,
+      "prices": {
+        "lotus": 28,
+        "makro": 25,
+        "seven": 30,
+        "cj": 28
+      }
+    },
+    {
+      "id": "drink_ichitan_yenyen_400",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "อิชิตัน เย็นเย็น",
+      "name": "น้ำจับเลี้ยงผสมสมุนไพร 400 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 120,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 15,
+        "cj": 15
+      }
+    },
+    {
+      "id": "drink_ichitan_shizuoka_440",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "ชิซึโอกะ",
+      "name": "ชาเขียวสูตรไม่มีน้ำตาล (ฝาขาว) 440 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 28,
+        "makro": 25,
+        "seven": 30,
+        "cj": 28
+      }
+    },
+    {
+      "id": "drink_fujicha_orig_500",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "ฟูจิชะ",
+      "name": "ชาเขียวสูตรธรรมชาติ ไม่มีน้ำตาล 500 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 0,
+      "prices": {
+        "lotus": 25,
+        "makro": 22.5,
+        "seven": 25,
+        "cj": 25
+      }
+    },
+    {
+      "id": "drink_lipton_icetea_445",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "ลิปตัน ไอซ์ที",
+      "name": "ชามะนาวพร้อมดื่ม 445 มล.",
+      "unit": "1 ขวด",
+      "baseAmount": 1,
+      "kcal": 120,
+      "prices": {
+        "lotus": 19,
+        "makro": 17,
+        "seven": 20,
+        "cj": 19
+      }
+    },
+    {
+      "id": "drink_lactasoy_125",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "แลคตาซอย",
+      "name": "นมถั่วเหลือง กล่องเล็ก 125 มล.",
+      "unit": "1 กล่องเล็ก",
+      "baseAmount": 1,
+      "kcal": 75,
+      "prices": {
+        "lotus": 5,
+        "makro": 4.5,
+        "seven": 6,
+        "cj": 5
+      }
+    },
+    {
+      "id": "drink_lactasoy_300",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "แลคตาซอย",
+      "name": "นมถั่วเหลืองสูตรหวานน้อย / ออริจินัล 300 มล.",
+      "unit": "1 กล่อง",
+      "baseAmount": 1,
+      "kcal": 170,
+      "prices": {
+        "lotus": 10,
+        "makro": 9,
+        "seven": 10,
+        "cj": 10
+      }
+    },
+    {
+      "id": "drink_lactasoy_500",
+      "group": "sweet_drink",
+      "groupLabel": "เครื่องดื่ม: ชาเขียว / น้ำชา / น้ำหวาน",
+      "category": "drink",
+      "brand": "แลคตาซอย",
+      "name": "นมถั่วเหลือง กล่องใหญ่ 500 มล.",
+      "unit": "1 กล่องใหญ่",
+      "baseAmount": 1,
+      "kcal": 280,
+      "prices": {
+        "lotus": 17,
+        "makro": 15.5,
+        "seven": 18,
+        "cj": 17
+      }
+    },
+    {
+      "id": "noodle_mama_tomyum",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "มาม่า",
+      "name": "รสต้มยำกุ้ง / หมูสับ ซองเดี่ยว 55–60 ก.",
+      "unit": "1 ซอง",
+      "baseAmount": 1,
+      "kcal": 260,
+      "prices": {
+        "lotus": 7,
+        "makro": 6.2,
+        "seven": 7,
+        "cj": 7
+      }
+    },
+    {
+      "id": "noodle_mama_cup_60",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "มาม่า คัพ",
+      "name": "รสต้มยำกุ้ง / หมูสับ แบบถ้วย 60 ก.",
+      "unit": "1 ถ้วย",
+      "baseAmount": 1,
+      "kcal": 280,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 15,
+        "cj": 15
+      }
+    },
+    {
+      "id": "noodle_mama_pack5",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "มาม่า",
+      "name": "รสต้มยำกุ้ง / หมูสับ แพ็กใหญ่ 5 ซอง",
+      "unit": "1 แพ็ก (5 ซอง)",
+      "baseAmount": 5,
+      "kcal": 1300,
+      "prices": {
+        "lotus": 33,
+        "makro": 30,
+        "seven": 35,
+        "cj": 33
+      }
+    },
+    {
+      "id": "noodle_mama_ok",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "มาม่า OK",
+      "name": "ออเรียนทัลคิตเชน รสฮอตโคเรียน / คาร์โบนาร่า 85 ก.",
+      "unit": "1 ซอง",
+      "baseAmount": 1,
+      "kcal": 380,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 15,
+        "cj": 15
+      }
+    },
+    {
+      "id": "noodle_waiwai_original",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "ไวไว",
+      "name": "รสปรุงสำเร็จ / หมูสับ 60 ก.",
+      "unit": "1 ซอง",
+      "baseAmount": 1,
+      "kcal": 270,
+      "prices": {
+        "lotus": 7,
+        "makro": 6.2,
+        "seven": 7,
+        "cj": 7
+      }
+    },
+    {
+      "id": "noodle_yumyum_tomyum",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "ยำยำ จัมโบ้",
+      "name": "รสต้มยำกุ้ง / หมูสับ 67 ก.",
+      "unit": "1 ซอง",
+      "baseAmount": 1,
+      "kcal": 310,
+      "prices": {
+        "lotus": 7,
+        "makro": 6.3,
+        "seven": 7,
+        "cj": 7
+      }
+    },
+    {
+      "id": "noodle_nissin_cup",
+      "group": "instant_noodle",
+      "groupLabel": "มาม่า / บะหมี่กึ่งสำเร็จรูป (แก้เบื่อข้าว)",
+      "category": "noodle",
+      "brand": "นิชชิน คัพ",
+      "name": "คัพนูดเดิล รสหมูมะนาว / ซีฟู้ด 60 ก.",
+      "unit": "1 ถ้วย",
+      "baseAmount": 1,
+      "kcal": 270,
+      "prices": {
+        "lotus": 15,
+        "makro": 13.5,
+        "seven": 16,
+        "cj": 15
+      }
+    }
+  ]
+}

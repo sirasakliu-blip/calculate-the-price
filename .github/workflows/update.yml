@@ -1,0 +1,48 @@
+name: Daily Price Update
+
+on:
+  schedule:
+    # ตั้งเวลาพื้นฐานช่วงตี 4 ตามเวลาไทย (21:00 UTC) + สุ่มหน่วงเพิ่มอีก 0-15 นาทีในสคริปต์
+    - cron: '0 21 * * *'
+  # รองรับการกดสั่งรันด้วยตัวเองจากหน้า Actions บน GitHub (รันทันทีไม่รอสุ่มหน่วงเวลา)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Random startup jitter (schedule only)
+        if: github.event_name == 'schedule'
+        run: |
+          DELAY=$((RANDOM % 900))
+          echo "หน่วงเวลาสุ่มก่อนเริ่มดึงราคา ${DELAY} วินาที เพื่อไม่ให้รันตรงเวลาเดิมทุกวัน"
+          sleep "${DELAY}"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run price updater script
+        env:
+          SHEET_CSV_URL: ${{ secrets.SHEET_CSV_URL }}
+        run: node update-prices.js
+
+      - name: Commit and push updated prices if changed
+        run: |
+          if git diff --quiet prices-latest.json; then
+            echo "ไม่มีการเปลี่ยนแปลงใน prices-latest.json — ข้ามการ commit"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add prices-latest.json
+            git commit -m "chore: update daily prices ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi

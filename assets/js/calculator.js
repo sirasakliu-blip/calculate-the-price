@@ -769,47 +769,34 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const monthScope = state.monthScope === 'full' ? 'full' : 'remaining';
     const activeStartDay = monthScope === 'full' ? 1 : cal.today;
     const totalActiveDays = monthScope === 'full' ? cal.daysInMonth : cal.remainingDays;
-
-    // นับจำนวนวันที่ผู้ใช้ติ๊ก "กินตามร้าน" บนปฏิทินจริง (ถ้ายังไม่เคยปรับ ให้เริ่มต้นเป็นทุกวันในช่วงที่เลือก)
-    let eatOutDayList = [];
-    if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
-        eatOutDayList = [...new Set(
-            state.eatOutDates
-                .map(Number)
-                .filter(d => Number.isInteger(d) && d >= activeStartDay && d <= cal.daysInMonth)
-        )].sort((a, b) => a - b);
-    } else {
-        for (let d = activeStartDay; d <= cal.daysInMonth; d++) eatOutDayList.push(d);
-    }
-    const eatOutDaysCount = eatOutDayList.length;
-    const cookDaysCount = Math.max(0, totalActiveDays - eatOutDaysCount);
-    const monthDays = eatOutDaysCount;
+    const targetMealsPerDay = clampNum(state.meals, 2, 4, 3);
     const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
-    const defaultDrink = clampNum(state.eatDrinkPerDay, 0, 500, 0);
 
-    // แม่แบบเริ่มต้นสำหรับวันที่ยังไม่ได้ปรับรายวัน (1–4 มื้อ)
+    // ค่าเริ่มต้นที่สมจริงสำหรับชีวิตจริง: กินร้านอย่างน้อยวันละ 1 มื้อ (50฿) + ที่เหลือทำกินเอง
     const makeDefaultDayPlan = () => ({
-        mealCount: 3,
+        eatOutCount: 1,
         meals: [
-            { price: 40, egg: false },
             { price: 50, egg: false },
+            { price: 45, egg: false },
             { price: 45, egg: false },
             { price: 45, egg: false }
         ],
-        drink: defaultDrink
+        drink: 0
     });
 
     const calcSingleDayPlan = (plan) => {
-        const count = clampNum(plan && plan.mealCount, 1, 4, 3);
+        const rawCount = plan && plan.eatOutCount !== undefined ? plan.eatOutCount : (plan && plan.mealCount !== undefined ? plan.mealCount : 1);
+        const eatOutCount = clampNum(rawCount, 0, 4, 1);
+        const cookMealCount = Math.max(0, targetMealsPerDay - eatOutCount);
         const rawMeals = Array.isArray(plan && plan.meals) ? plan.meals : [];
         const meals = [];
         let mealCost = 0;
         let eggCount = 0;
         let kcal = 0;
         let protein = 0;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < eatOutCount; i++) {
             const m = rawMeals[i] || {};
-            const p = clampNum(m.price, 0, 500, 45);
+            const p = clampNum(m.price, 0, 500, i === 0 ? 50 : 45);
             const hasEgg = p > 0 && Boolean(m.egg);
             meals.push({ price: p, egg: hasEgg });
             mealCost += p;
@@ -819,29 +806,44 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
                 protein += p <= 45 ? 20 : (p <= 55 ? 27 : 30);
             }
         }
-        const drink = clampNum(plan && plan.drink, 0, 500, 0);
+        const drink = eatOutCount > 0 ? clampNum(plan && plan.drink, 0, 500, 0) : 0;
         const total = mealCost + (eggCount * eggPrice) + drink;
         kcal += eggCount * 115;
         protein += eggCount * 6.5;
-        return { mealCount: count, meals, drink, mealCost, eggCount, total, kcal, protein };
+        return {
+            eatOutCount,
+            mealCount: eatOutCount,
+            cookMealCount,
+            meals,
+            drink,
+            mealCost,
+            eggCount,
+            total,
+            kcal,
+            protein
+        };
     };
 
     const defaultPlanCalc = calcSingleDayPlan(makeDefaultDayPlan());
     const defaultDailyTotal = defaultPlanCalc.total;
 
-    // คำนวณแยกอิสระทีละวันจาก state.eatOutDayPlans (ไม่เอาวันมารวมเป็นค่าตายตัวเดียวกัน)
+    // คำนวณแยกอิสระทีละวัน: แต่ละวันมีได้ทั้งมื้อกินร้าน (0–4 มื้อ) + มื้อทำกินเองที่เหลือ
     const dayPlansMap = (state.eatOutCalendarMonthKey === cal.monthKey && state.eatOutDayPlans && typeof state.eatOutDayPlans === 'object')
         ? state.eatOutDayPlans
         : {};
     let monthlyTotal = 0;
     let totalKcalSum = 0;
     let totalProteinSum = 0;
-    let totalMealsSum = 0;
+    let totalEatOutMeals = 0;
+    let totalCookMeals = 0;
     let totalEggsSum = 0;
+    let eatOutDaysCount = 0;
+    let fullCookDaysCount = 0;
+    let hybridDaysCount = 0;
     let customDaysCount = 0;
     const perDayDetails = {};
 
-    eatOutDayList.forEach(d => {
+    for (let d = activeStartDay; d <= cal.daysInMonth; d++) {
         const key = String(d);
         const hasPlan = Boolean(dayPlansMap[key] && typeof dayPlansMap[key] === 'object');
         const detail = calcSingleDayPlan(hasPlan ? dayPlansMap[key] : makeDefaultDayPlan());
@@ -850,19 +852,30 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
         monthlyTotal += detail.total;
         totalKcalSum += detail.kcal;
         totalProteinSum += detail.protein;
-        totalMealsSum += detail.mealCount;
+        totalEatOutMeals += detail.eatOutCount;
+        totalCookMeals += detail.cookMealCount;
         totalEggsSum += detail.eggCount;
-    });
+        if (detail.eatOutCount > 0) {
+            eatOutDaysCount++;
+            if (detail.cookMealCount > 0) hybridDaysCount++;
+        } else {
+            fullCookDaysCount++;
+        }
+    }
 
-    const dailyTotal = eatOutDaysCount > 0 ? (monthlyTotal / eatOutDaysCount) : defaultDailyTotal;
-    const weeklyTotal = dailyTotal * Math.min(7, eatOutDaysCount);
-    const mealsPerDay = eatOutDaysCount > 0 ? Math.round(totalMealsSum / eatOutDaysCount) : 3;
-    const eggCountPerDay = eatOutDaysCount > 0 ? Math.round(totalEggsSum / eatOutDaysCount) : 0;
-    const mealPrice = totalMealsSum > 0 ? Math.round((monthlyTotal - (totalEggsSum * eggPrice)) / totalMealsSum) : 45;
-    const drinkPerDay = defaultDrink;
-    const mealBreakdownText = customDaysCount > 0
-        ? `เฉลี่ย ~${Math.round(dailyTotal)} ฿/วัน (ตั้งค่าแยกรายวัน ${customDaysCount} วัน)`
-        : `เฉลี่ย ~${Math.round(dailyTotal)} ฿/วัน (${mealsPerDay} มื้อ/วัน)`;
+    // แปลงจำนวนมื้อทำกินเองทั้งหมดเป็น "จำนวนวันเทียบเท่า" เพื่อคำนวณวัตถุดิบซุปเปอร์ให้พอดีไม่ซื้อเกินจนเน่า
+    const effectiveCookDays = totalCookMeals > 0 ? (totalCookMeals / targetMealsPerDay) : 0;
+    const cookDaysCount = Math.round(effectiveCookDays * 10) / 10;
+    const monthDays = totalActiveDays;
+    const dailyTotal = totalActiveDays > 0 ? (monthlyTotal / totalActiveDays) : defaultDailyTotal;
+    const weeklyTotal = dailyTotal * Math.min(7, totalActiveDays);
+    const mealsPerDay = totalActiveDays > 0 ? Math.max(1, Math.round(totalEatOutMeals / totalActiveDays)) : 1;
+    const eggCountPerDay = totalActiveDays > 0 ? Math.round(totalEggsSum / totalActiveDays) : 0;
+    const mealPrice = totalEatOutMeals > 0 ? Math.round((monthlyTotal - (totalEggsSum * eggPrice)) / totalEatOutMeals) : 50;
+    const drinkPerDay = 0;
+    const mealBreakdownText = totalEatOutMeals > 0
+        ? `กินร้านรวม ${totalEatOutMeals} มื้อ (เฉลี่ย ~${Math.round(dailyTotal)} ฿/วัน) + ทำกินเอง ${totalCookMeals} มื้อ`
+        : `ทำกินเองครบทุกมื้อ (${totalCookMeals} มื้อ)`;
 
     const hasBudget = Boolean(budgetResult && budgetResult.hasBudget);
     const monthlyBudget = hasBudget ? budgetResult.monthlyBudget : 0;
@@ -870,9 +883,9 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     const weeklyBudget = hasBudget ? budgetResult.weeklyBudget : 0;
     const monthlyDiff = monthlyBudget - monthlyTotal;
 
-    const estDailyKcal = eatOutDaysCount > 0 ? Math.round(totalKcalSum / eatOutDaysCount) : Math.round(defaultPlanCalc.kcal);
-    const estDailyProtein = eatOutDaysCount > 0 ? Math.round(totalProteinSum / eatOutDaysCount) : Math.round(defaultPlanCalc.protein);
-    const compareMealsCount = Math.max(1, mealsPerDay || 3);
+    const estDailyKcal = eatOutDaysCount > 0 ? Math.round(totalKcalSum / eatOutDaysCount) : 0;
+    const estDailyProtein = eatOutDaysCount > 0 ? Math.round(totalProteinSum / eatOutDaysCount) : 0;
+    const compareMealsCount = Math.max(1, mealsPerDay || 1);
 
     const tiers = [
         { label: 'ธรรมดา 40 ฿ (ไม่เพิ่มไข่)', price: 40, eggs: 0 },
@@ -939,8 +952,14 @@ function computeEatingOutPlan(state, budgetResult, nowDate) {
     return {
         cal,
         monthScope,
+        targetMealsPerDay,
         totalActiveDays,
         eatOutDaysCount,
+        fullCookDaysCount,
+        hybridDaysCount,
+        totalEatOutMeals,
+        totalCookMeals,
+        effectiveCookDays,
         cookDaysCount,
         customDaysCount,
         defaultDailyTotal,

@@ -103,16 +103,17 @@ function sanitizeState(raw) {
         Object.entries(merged.eatOutDayPlans).forEach(([k, plan]) => {
             const d = Number(k);
             if (!Number.isInteger(d) || d < 1 || d > 31 || !plan || typeof plan !== 'object') return;
-            const mc = clampNum(plan.mealCount, 1, 4, 3);
+            const rawCount = plan.eatOutCount !== undefined ? plan.eatOutCount : plan.mealCount;
+            const mc = clampNum(rawCount, 0, 4, 1);
             const rawMeals = Array.isArray(plan.meals) ? plan.meals : [];
             const meals = [];
             for (let i = 0; i < 4; i++) {
                 const m = rawMeals[i] || {};
-                const p = clampNum(m.price, 0, 500, 45);
+                const p = clampNum(m.price, 0, 500, i === 0 ? 50 : 45);
                 meals.push({ price: p, egg: p > 0 ? Boolean(m.egg) : false });
             }
             cleanDayPlans[String(d)] = {
-                mealCount: mc,
+                eatOutCount: mc,
                 meals,
                 drink: clampNum(plan.drink, 0, 500, 0)
             };
@@ -942,12 +943,12 @@ let lastSummaryText = '';
 
 let activeEditCalDay = null;
 
-function createDefaultDayPlanObj() {
+function createDefaultDayPlanObj(eatOutCount = 1) {
     return {
-        mealCount: 3,
+        eatOutCount: clampNum(eatOutCount, 0, 4, 1),
         meals: [
-            { price: 40, egg: false },
             { price: 50, egg: false },
+            { price: 45, egg: false },
             { price: 45, egg: false },
             { price: 45, egg: false }
         ],
@@ -969,24 +970,17 @@ function getOrCreateActiveDayPlan(cal, dayNum) {
     ensureDayPlansMap(cal);
     const key = String(dayNum);
     if (!state.eatOutDayPlans[key] || typeof state.eatOutDayPlans[key] !== 'object') {
-        state.eatOutDayPlans[key] = createDefaultDayPlanObj();
+        state.eatOutDayPlans[key] = createDefaultDayPlanObj(1);
     }
     const plan = state.eatOutDayPlans[key];
+    if (plan.eatOutCount === undefined) {
+        plan.eatOutCount = clampNum(plan.mealCount, 0, 4, 1);
+    }
     if (!Array.isArray(plan.meals) || plan.meals.length < 4) {
-        const def = createDefaultDayPlanObj().meals;
+        const def = createDefaultDayPlanObj(1).meals;
         plan.meals = def.map((m, i) => (plan.meals && plan.meals[i] ? { ...plan.meals[i] } : { ...m }));
     }
     return plan;
-}
-
-function getSelectedEatOutDateSet(cal) {
-    const startDay = state.monthScope === 'full' ? 1 : cal.today;
-    if (state.eatOutCalendarTouched && state.eatOutCalendarMonthKey === cal.monthKey && Array.isArray(state.eatOutDates)) {
-        return new Set(state.eatOutDates.map(Number).filter(d => Number.isInteger(d) && d >= startDay && d <= cal.daysInMonth));
-    }
-    const all = new Set();
-    for (let d = startDay; d <= cal.daysInMonth; d++) all.add(d);
-    return all;
 }
 
 function resolveActiveDay(cal) {
@@ -1003,37 +997,16 @@ function toggleEatOutDay(dayNum) {
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
     const d = Number(dayNum);
     if (!Number.isInteger(d) || d < startDay || d > cal.daysInMonth) return;
-    // คลิกวันที่เพื่อเปิดดู/ปรับแผนมื้อ 1–4 ของวันนั้นแยกอิสระ
     activeEditCalDay = d;
-    renderShoppingList();
-}
-
-function setActiveDayMode(mode) {
-    const cal = getCalendarMonthInfo();
-    const d = resolveActiveDay(cal);
-    const currentSet = getSelectedEatOutDateSet(cal);
-    if (mode === 'cook') {
-        currentSet.delete(d);
-    } else {
-        currentSet.add(d);
-        getOrCreateActiveDayPlan(cal, d);
-    }
-    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
-    state.eatOutCalendarMonthKey = cal.monthKey;
-    state.eatOutCalendarTouched = true;
-    saveState();
     renderShoppingList();
 }
 
 function setActiveDayMealCount(count) {
     const cal = getCalendarMonthInfo();
     const d = resolveActiveDay(cal);
-    const currentSet = getSelectedEatOutDateSet(cal);
-    currentSet.add(d);
-    state.eatOutDates = [...currentSet].sort((a, b) => a - b);
-    state.eatOutCalendarTouched = true;
     const plan = getOrCreateActiveDayPlan(cal, d);
-    plan.mealCount = clampNum(count, 1, 4, 3);
+    plan.eatOutCount = clampNum(count, 0, 4, 1);
+    state.eatOutCalendarTouched = true;
     saveState();
     renderShoppingList();
 }
@@ -1046,6 +1019,7 @@ function setActiveDayMealPrice(mealIdx, price) {
     const p = clampNum(price, 0, 500, 45);
     plan.meals[mealIdx].price = p;
     if (p <= 0) plan.meals[mealIdx].egg = false;
+    state.eatOutCalendarTouched = true;
     saveState();
     renderShoppingList();
 }
@@ -1060,6 +1034,7 @@ function onActiveDayMealPriceInput(mealIdx) {
     const p = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
     plan.meals[mealIdx].price = p;
     if (p <= 0) plan.meals[mealIdx].egg = false;
+    state.eatOutCalendarTouched = true;
     saveState();
     renderShoppingList();
 }
@@ -1073,6 +1048,7 @@ function toggleActiveDayMealEgg(mealIdx, checkedVal) {
         ? checkedVal
         : Boolean(document.getElementById('in-day-meal-egg-' + mealIdx)?.checked);
     plan.meals[mealIdx].egg = isChecked && plan.meals[mealIdx].price > 0;
+    state.eatOutCalendarTouched = true;
     saveState();
     renderShoppingList();
 }
@@ -1084,22 +1060,23 @@ function onActiveDayDrinkInput() {
     const d = resolveActiveDay(cal);
     const plan = getOrCreateActiveDayPlan(cal, d);
     plan.drink = el.value === '' ? 0 : clampNum(el.value, 0, 500, 0);
+    state.eatOutCalendarTouched = true;
     saveState();
     renderShoppingList();
 }
 
 function copyActiveDayPlanToAllEatOut() {
     const cal = getCalendarMonthInfo();
+    const startDay = state.monthScope === 'full' ? 1 : cal.today;
     const d = resolveActiveDay(cal);
     const src = getOrCreateActiveDayPlan(cal, d);
-    const selectedSet = getSelectedEatOutDateSet(cal);
-    selectedSet.forEach(targetDay => {
+    for (let targetDay = startDay; targetDay <= cal.daysInMonth; targetDay++) {
         state.eatOutDayPlans[String(targetDay)] = {
-            mealCount: src.mealCount,
+            eatOutCount: src.eatOutCount,
             meals: src.meals.map(m => ({ price: m.price, egg: m.egg })),
             drink: src.drink
         };
-    });
+    }
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
     saveState();
@@ -1109,17 +1086,19 @@ function copyActiveDayPlanToAllEatOut() {
 function applyEatOutCalendarPreset(preset) {
     const cal = getCalendarMonthInfo();
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
-    const next = [];
+    const targetMeals = clampNum(state.meals, 2, 4, 3);
+    ensureDayPlansMap(cal);
     for (let d = startDay; d <= cal.daysInMonth; d++) {
         const dow = new Date(cal.year, cal.monthIndex, d).getDay(); // 0=Sun, 6=Sat
-        if (preset === 'all') next.push(d);
-        else if (preset === 'weekdays' && dow >= 1 && dow <= 5) next.push(d);
-        else if (preset === 'weekends' && (dow === 0 || dow === 6)) next.push(d);
+        let count = 1;
+        if (preset === 'hybrid1') count = 1;
+        else if (preset === 'weekdays') count = (dow >= 1 && dow <= 5) ? 1 : 2;
+        else if (preset === 'all') count = targetMeals;
+        else if (preset === 'none') count = 0;
+        state.eatOutDayPlans[String(d)] = createDefaultDayPlanObj(count);
     }
-    state.eatOutDates = next;
     state.eatOutCalendarMonthKey = cal.monthKey;
     state.eatOutCalendarTouched = true;
-    if (next.length > 0) activeEditCalDay = next[0];
     saveState();
     renderShoppingList();
 }
@@ -1129,18 +1108,16 @@ function renderEatOutCalendar(eo) {
     if (!grid) return;
     const cal = eo.cal;
     const startDay = state.monthScope === 'full' ? 1 : cal.today;
-    const selectedSet = getSelectedEatOutDateSet(cal);
     const activeDay = resolveActiveDay(cal);
     const eggPrice = clampNum(state.eatEggPrice, 0, 100, 10);
 
     const titleEl = document.getElementById('eat-cal-title');
     if (titleEl) {
-        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกแต่ละวันเพื่อจัดมื้อ 1–4 แยกอิสระ)`;
+        titleEl.textContent = `ปฏิทินเดือน${cal.monthName} ${cal.thaiYear} (คลิกแต่ละวันเพื่อจัดมื้อกินร้าน + ทำกินเอง)`;
     }
     const counterEl = document.getElementById('eat-cal-counter');
     if (counterEl) {
-        const customNote = eo.customDaysCount > 0 ? ` · ปรับรายวันแล้ว ${eo.customDaysCount} วัน` : '';
-        counterEl.textContent = `กินตามร้าน ${eo.eatOutDaysCount} วัน · ทำกินเอง ${eo.cookDaysCount} วัน (จากทั้งหมด ${eo.totalActiveDays} วัน${customNote})`;
+        counterEl.textContent = `รวม ${eo.totalActiveDays} วัน: กินร้าน ${eo.totalEatOutMeals} มื้อ (${formatMoney(eo.monthlyTotal)}) · ทำกินเอง ${eo.totalCookMeals} มื้อ (เทียบเท่า ~${eo.cookDaysCount} วัน)`;
     }
 
     let html = '';
@@ -1150,7 +1127,6 @@ function renderEatOutCalendar(eo) {
     for (let d = 1; d <= cal.daysInMonth; d++) {
         const isPast = d < startDay;
         const isToday = d === cal.today;
-        const isEatOut = !isPast && selectedSet.has(d);
         const isEditing = !isPast && activeDay === d;
         const detail = eo.perDayDetails && eo.perDayDetails[String(d)];
 
@@ -1160,15 +1136,21 @@ function renderEatOutCalendar(eo) {
                 <div class="text-[9px] text-muted">ผ่านแล้ว</div>
             </div>`;
         } else {
-            const cls = isEatOut
+            const eatCount = detail ? detail.eatOutCount : 1;
+            const cookCount = detail ? detail.cookMealCount : 2;
+            const dayTotal = detail ? Math.round(detail.total) : 50;
+            const cls = eatCount > 0
                 ? 'border-brandBorder bg-brandSoft text-brandHover font-semibold'
                 : 'border-line bg-surface text-ink hover:border-brandBorder';
             const ringCls = isEditing
                 ? ' ring-2 ring-brand'
                 : (isToday ? ' ring-1 ring-brand/60' : '');
-            const subLine = isEatOut && detail
-                ? `${detail.mealCount}มื้อ · ${Math.round(detail.total)}฿`
-                : 'ทำเอง';
+            let subLine = 'ทำเองล้วน';
+            if (eatCount > 0 && cookCount > 0) {
+                subLine = `ร้าน${eatCount}·เอง${cookCount} (${dayTotal}฿)`;
+            } else if (eatCount > 0) {
+                subLine = `ร้าน${eatCount}มื้อ (${dayTotal}฿)`;
+            }
             html += `<button type="button" id="cal-day-${d}" onclick="toggleEatOutDay(${d})" class="py-1.5 px-1 rounded-md border ${cls}${ringCls} text-center transition">
                 <div class="text-xs tabular">${d}${isToday ? '<span class="text-[9px] font-normal ml-0.5">วันนี้</span>' : ''}</div>
                 <div class="text-[9px] leading-tight mt-0.5 tabular">${subLine}</div>
@@ -1177,54 +1159,45 @@ function renderEatOutCalendar(eo) {
     }
     grid.innerHTML = html;
 
-    // Render Independent Per-Day Meal Planner Panel (1–4 meals for activeDay ONLY)
-    const isActiveEatOut = selectedSet.has(activeDay);
+    // Render Per-Day Hybrid Meal Planner Panel (Mix Eat-Out 0–4 + Cook remaining meals)
+    const detail = (eo.perDayDetails && eo.perDayDetails[String(activeDay)]) || {
+        eatOutCount: 1,
+        cookMealCount: Math.max(0, eo.targetMealsPerDay - 1),
+        meals: createDefaultDayPlanObj(1).meals.slice(0, 1),
+        drink: 0,
+        total: 50
+    };
+
     const titleEditor = document.getElementById('cal-editor-title');
     if (titleEditor) {
         titleEditor.textContent = `แผนอาหารเฉพาะวันที่ ${activeDay} ${cal.monthShort} ${cal.thaiYear}${activeDay === cal.today ? ' (วันนี้)' : ''}`;
     }
 
-    const btnEat = document.getElementById('day-mode-eatout');
-    const btnCook = document.getElementById('day-mode-cook');
-    if (btnEat) {
-        btnEat.className = isActiveEatOut
-            ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
-    }
-    if (btnCook) {
-        btnCook.className = !isActiveEatOut
-            ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
-            : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
-    }
-
-    const cookNotice = document.getElementById('day-cook-notice');
-    const eatBody = document.getElementById('day-eatout-body');
-    const copyBtn = document.getElementById('day-copy-all-btn');
-    if (cookNotice) cookNotice.classList.toggle('hidden', isActiveEatOut);
-    if (eatBody) eatBody.classList.toggle('hidden', !isActiveEatOut);
-    if (copyBtn) copyBtn.classList.toggle('hidden', !isActiveEatOut);
-
-    if (!isActiveEatOut) return;
-
-    const detail = (eo.perDayDetails && eo.perDayDetails[String(activeDay)]) || {
-        mealCount: 3,
-        meals: createDefaultDayPlanObj().meals.slice(0, 3),
-        drink: 0,
-        total: 135
-    };
-
-    [1, 2, 3, 4].forEach(c => {
+    [0, 1, 2, 3, 4].forEach(c => {
         const b = document.getElementById('day-meal-count-' + c);
         if (!b) return;
-        b.className = detail.mealCount === c
+        b.className = detail.eatOutCount === c
             ? 'px-2.5 py-1 rounded border border-brandBorder bg-brandSoft text-brandHover font-semibold transition'
             : 'px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition';
     });
 
     const totalBadge = document.getElementById('cal-day-total-badge');
     if (totalBadge) {
-        totalBadge.textContent = `รวมวันที่ ${activeDay}: ${Math.round(detail.total).toLocaleString('th-TH')} ฿`;
+        if (detail.eatOutCount === 0) {
+            totalBadge.textContent = `วันที่ ${activeDay}: ทำกินเอง ${detail.cookMealCount} มื้อ (0 ฿)`;
+        } else if (detail.cookMealCount > 0) {
+            totalBadge.textContent = `กินร้าน ${detail.eatOutCount} มื้อ (${Math.round(detail.total)} ฿) + ทำเอง ${detail.cookMealCount} มื้อ`;
+        } else {
+            totalBadge.textContent = `กินร้าน ${detail.eatOutCount} มื้อ (${Math.round(detail.total)} ฿)`;
+        }
     }
+
+    const cookNotice = document.getElementById('day-cook-notice');
+    const eatBody = document.getElementById('day-eatout-body');
+    if (cookNotice) cookNotice.classList.toggle('hidden', detail.eatOutCount > 0);
+    if (eatBody) eatBody.classList.toggle('hidden', detail.eatOutCount === 0);
+
+    if (detail.eatOutCount === 0) return;
 
     const drinkInput = document.getElementById('in-day-drink');
     if (drinkInput && document.activeElement !== drinkInput) {
@@ -1247,7 +1220,7 @@ function renderEatOutCalendar(eo) {
             return `
                 <div class="border border-line bg-surface rounded-md p-2.5 space-y-2">
                     <div class="flex items-center justify-between gap-1">
-                        <span class="text-xs font-semibold text-ink">มื้อที่ ${idx + 1}</span>
+                        <span class="text-xs font-semibold text-ink">มื้อกินร้านที่ ${idx + 1}</span>
                         <span class="text-xs font-semibold text-brandHover tabular">${sub} ฿</span>
                     </div>
                     <div class="flex flex-wrap gap-1">${qBtns}</div>
@@ -1372,17 +1345,15 @@ function renderPlanSummary(ctx) {
     let badgeText = 'รอข้อมูล';
     let badgeClass = 'text-xs font-medium text-muted bg-canvas border border-line px-2.5 py-0.5 rounded-full';
 
-    // คำนวณยอดทั้ง 2 โหมดในช่วงวันจริงเดียวกัน (activeDays) เมื่อเปิดโหมดรวมวงเงิน
+    // คำนวณยอดทั้ง 2 โหมดในช่วงวันจริงเดียวกัน: นำมื้อทำกินเองจริง (effectiveCookDays) + มื้อกินตามร้านจริงมารวมในวงเงินเดียวกัน
     const eoLive = ctx.eo || computeEatingOutPlan(state, lastCalc);
     renderEatOutCalendar(eoLive);
     const hasCookSelection = Boolean(lastCalc.hasNutrition && lastCalc.plan && !lastCalc.emptySelection && lastCalc.plan.length > 0);
-    const cookDaysToCalc = state.eatOutCalendarTouched ? eoLive.cookDaysCount : activeDays;
+    const cookDaysToCalc = eoLive.effectiveCookDays;
     let cookCostActiveDays = 0;
     let cookStoresList = '';
     if (hasCookSelection && cookDaysToCalc > 0) {
-        const cookPeriodPlan = lastCalc.periodDays === cookDaysToCalc
-            ? { periodCheckoutCost: lastCalc.periodCheckoutCost, plan: lastCalc.plan }
-            : computeShoppingPlan(computeBudgetAndNutrition(state), priceData, getActiveStoresParam(), state.selectedProteins, state.selectedExtras, cookDaysToCalc);
+        const cookPeriodPlan = computeShoppingPlan(computeBudgetAndNutrition(state), priceData, getActiveStoresParam(), state.selectedProteins, state.selectedExtras, cookDaysToCalc);
         if (cookPeriodPlan && !cookPeriodPlan.emptySelection) {
             cookCostActiveDays = cookPeriodPlan.periodCheckoutCost || 0;
             cookStoresList = [...new Set((cookPeriodPlan.plan || []).map(i => i.store))].join(', ');
@@ -1449,10 +1420,10 @@ function renderPlanSummary(ctx) {
             bullets.push(`งบค่าอาหารที่มี ${formatMoney(eoLive.monthlyBudget)} แต่ยอดรวมทั้ง 2 โหมดอยู่ที่ ${formatMoney(combinedTotal)} (เกินวงเงิน ${formatMoney(Math.abs(combinedDiff))}) — แนะนำปรับลดจำนวนมื้อกินตามร้าน หรือเอาติ๊ก "รวมยอดทำกินเอง + กินตามร้าน" ออกหากต้องการดูแยกทีละโหมด`);
         }
 
-        const cookBreakdown = hasCookSelection && cookDaysToCalc > 0
-            ? `ทำกินเอง ${cookDaysToCalc} วัน = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
-            : (cookDaysToCalc === 0 ? 'ทำกินเอง 0 วัน (0 ฿)' : 'ทำกินเอง 0 ฿ (ยังไม่ได้เลือกวัตถุดิบ)');
-        const eatBreakdown = `กินตามร้าน ${eoLive.eatOutDaysCount} วัน = ${formatMoney(eatOutCost)} (${eoLive.mealBreakdownText})`;
+        const cookBreakdown = hasCookSelection && eoLive.totalCookMeals > 0
+            ? `ทำกินเอง ${eoLive.totalCookMeals} มื้อ (~${eoLive.cookDaysCount} วัน) = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
+            : (eoLive.totalCookMeals === 0 ? 'ทำกินเอง 0 มื้อ (0 ฿)' : `ทำกินเอง ${eoLive.totalCookMeals} มื้อ (ยังไม่ได้เลือกวัตถุดิบ)`);
+        const eatBreakdown = `กินตามร้าน ${eoLive.totalEatOutMeals} มื้อ = ${formatMoney(eatOutCost)}`;
         bullets.push(`รายละเอียดยอดรวม (${activeDays} วัน): ${cookBreakdown} + ${eatBreakdown} = รวม ${formatMoney(combinedTotal)}`);
         if (lastCalc.hasNutrition && lastCalc.targetKcal) {
             bullets.push(`เป้าหมายร่างกายของคุณ: ~${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal/วัน · โปรตีน ${lastCalc.proteinG} g/วัน`);

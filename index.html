@@ -23,7 +23,7 @@
                     </div>
                     <div>
                         <h1 class="text-base font-semibold text-ink leading-tight">กินรอด &amp; หุ่นดี</h1>
-                        <p class="text-[11px] text-muted">Smart Budget &amp; Nutrition Planner</p>
+                        <div class="text-[11px] text-muted">Smart Budget &amp; Nutrition Planner</div>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -49,13 +49,13 @@
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 flex-1">
+    <div role="application" class="max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 flex-1">
 
         <!-- Fallback Error Banner (shown only if prices-latest.json fails to load) -->
         <div id="price-error-banner" class="hidden mb-6 bg-surface border border-red-300 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="text-xs text-ink leading-relaxed">
-                <p class="font-semibold text-red-700">ไม่สามารถโหลดข้อมูลราคากลางได้ (prices-latest.json)</p>
-                <p id="price-error-detail" class="text-muted mt-0.5">กรุณาตรวจสอบการเชื่อมต่อ หรือเปิดผ่านเว็บเซิร์ฟเวอร์ (เช่น Live Server) แทนการเปิดไฟล์โดยตรง</p>
+                <div class="font-semibold text-red-700">ไม่สามารถโหลดข้อมูลราคากลางได้ (prices-latest.json)</div>
+                <div id="price-error-detail" class="text-muted mt-0.5">กรุณาตรวจสอบการเชื่อมต่อ หรือเปิดผ่านเว็บเซิร์ฟเวอร์ (เช่น Live Server) แทนการเปิดไฟล์โดยตรง</div>
             </div>
             <button onclick="loadPrices()" class="text-xs font-medium text-brandHover bg-brandSoft hover:bg-brandBorder border border-brandBorder px-3 py-1.5 rounded-md transition whitespace-nowrap">
                 ลองโหลดใหม่
@@ -79,11 +79,11 @@
                     <button id="store-cj" onclick="toggleStore('cj')" class="px-3 py-1 rounded-md border border-brandBorder bg-brandSoft text-brandHover font-semibold transition">CJ More</button>
                 </div>
             </div>
-            <p id="store-mode-hint" class="text-xs text-muted leading-relaxed">เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง (กดชื่อห้างเพื่อเลือกเฉพาะห้างที่ใกล้บ้านคุณ)</p>
+            <div id="store-mode-hint" class="text-xs text-muted leading-relaxed">เปรียบเทียบราคาถูกที่สุดจากทั้ง 4 ห้าง (กดชื่อห้างเพื่อเลือกเฉพาะห้างที่ใกล้บ้านคุณ)</div>
         </div>
 
         <!-- TAB 1: คำนวณงบ & เป้าหมาย -->
-        <section id="tab-calc" class="fade-in">
+        <div role="tabpanel" id="tab-calc" class="fade-in">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
                 <!-- Left Column: Form Inputs -->
@@ -143,7 +143,7 @@
                                             class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="เช่น 1000">
                                     </div>
                                 </div>
-                                <p id="out-oneoff-hint" class="text-[11px] text-muted">หักเฉพาะเดือนปัจจุบันเท่านั้น เมื่อขึ้นเดือนใหม่ระบบจะล้างค่านี้เป็น 0 ให้อัตโนมัติ</p>
+                                <div id="out-oneoff-hint" class="text-[11px] text-muted">หักเฉพาะเดือนปัจจุบันเท่านั้น เมื่อขึ้นเดือนใหม่ระบบจะล้างค่านี้เป็น 0 ให้อัตโนมัติ</div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
@@ -157,7 +157,7 @@
                                             <option value="month">ต่อเดือน</option>
                                         </select>
                                     </div>
-                                    <p id="out-fuel-monthly-hint" class="text-[11px] text-muted mt-1">ไม่บังคับ — เช่น ค่าน้ำมันสัปดาห์ละ 100 ฿ จะหักเป็นรายเดือนให้อัตโนมัติ</p>
+                                    <div id="out-fuel-monthly-hint" class="text-[11px] text-muted mt-1">ไม่บังคับ — เช่น ค่าน้ำมันสัปดาห์ละ 100 ฿ จะหักเป็นรายเดือนให้อัตโนมัติ</div>
                                 </div>
                                 <div>
                                     <label for="in-month-scope" class="block text-xs font-medium text-muted mb-1.5">ช่วงวันที่ใช้คำนวณ (อิงปฏิทินจริง)</label>
@@ -166,7 +166,7 @@
                                         <option id="opt-scope-remaining" value="remaining">นับจากวันนี้ถึงสิ้นเดือน</option>
                                         <option id="opt-scope-full" value="full">เต็มเดือนนี้</option>
                                     </select>
-                                    <p id="out-calendar-hint" class="text-[11px] text-muted mt-1">อ้างอิงวันที่จริงของเดือนปัจจุบันอัตโนมัติ (28/29/30/31 วัน)</p>
+                                    <div id="out-calendar-hint" class="text-[11px] text-muted mt-1">อ้างอิงวันที่จริงของเดือนปัจจุบันอัตโนมัติ (28/29/30/31 วัน)</div>
                                 </div>
                             </div>
                         </div>
@@ -262,7 +262,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <p id="target-weight-warning" class="hidden text-xs text-amber-700 bg-amber-50/60 border border-amber-300 rounded-md px-3 py-2 leading-relaxed"></p>
+                                <div id="target-weight-warning" class="hidden text-xs text-amber-700 bg-amber-50/60 border border-amber-300 rounded-md px-3 py-2 leading-relaxed"></div>
                             </div>
                         </div>
                     </div>
@@ -282,20 +282,20 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
                             <div class="border border-line rounded-md p-3.5 bg-canvas">
-                                <p id="out-budget-month-label" class="text-xs text-muted mb-1">ต่อเดือน (30 วัน)</p>
-                                <p id="out-budget-month" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</p>
+                                <div id="out-budget-month-label" class="text-xs text-muted mb-1">ต่อเดือน (30 วัน)</div>
+                                <div id="out-budget-month" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</div>
                             </div>
                             <div class="border border-line rounded-md p-3.5 bg-canvas">
-                                <p class="text-xs text-muted mb-1">ต่อสัปดาห์ (7 วัน)</p>
-                                <p id="out-budget-week" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</p>
+                                <div class="text-xs text-muted mb-1">ต่อสัปดาห์ (7 วัน)</div>
+                                <div id="out-budget-week" class="text-lg sm:text-xl font-semibold text-ink tabular">0 ฿</div>
                             </div>
                             <div class="border border-brandBorder rounded-md p-3.5 bg-brandSoft">
-                                <p class="text-xs text-brand font-medium mb-1">ต่อวัน</p>
-                                <p id="out-budget-day" class="text-lg sm:text-xl font-bold text-brandHover tabular">0 ฿</p>
+                                <div class="text-xs text-brand font-medium mb-1">ต่อวัน</div>
+                                <div id="out-budget-day" class="text-lg sm:text-xl font-bold text-brandHover tabular">0 ฿</div>
                             </div>
                         </div>
 
-                        <p id="out-budget-desc" class="text-xs text-muted leading-relaxed"></p>
+                        <div id="out-budget-desc" class="text-xs text-muted leading-relaxed"></div>
                     </div>
 
                     <!-- Nutrition Summary -->
@@ -307,16 +307,16 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
                             <div class="border border-line rounded-md p-3 bg-canvas">
-                                <p class="text-[11px] text-muted">BMR (พื้นฐาน)</p>
-                                <p id="out-bmr" class="text-base font-semibold text-ink tabular mt-0.5">0 <span class="text-xs font-normal text-muted">kcal</span></p>
+                                <div class="text-[11px] text-muted">BMR (พื้นฐาน)</div>
+                                <div id="out-bmr" class="text-base font-semibold text-ink tabular mt-0.5">0 <span class="text-xs font-normal text-muted">kcal</span></div>
                             </div>
                             <div class="border border-line rounded-md p-3 bg-canvas">
-                                <p class="text-[11px] text-muted">TDEE (ใช้จริง)</p>
-                                <p id="out-tdee" class="text-base font-semibold text-ink tabular mt-0.5">0 <span class="text-xs font-normal text-muted">kcal</span></p>
+                                <div class="text-[11px] text-muted">TDEE (ใช้จริง)</div>
+                                <div id="out-tdee" class="text-base font-semibold text-ink tabular mt-0.5">0 <span class="text-xs font-normal text-muted">kcal</span></div>
                             </div>
                             <div class="border border-brandBorder rounded-md p-3 bg-brandSoft">
-                                <p class="text-[11px] text-brand font-medium">แคลอรีเป้าหมาย</p>
-                                <p id="out-target-kcal" class="text-base font-bold text-brandHover tabular mt-0.5">0 <span class="text-xs font-normal">kcal</span></p>
+                                <div class="text-[11px] text-brand font-medium">แคลอรีเป้าหมาย</div>
+                                <div id="out-target-kcal" class="text-base font-bold text-brandHover tabular mt-0.5">0 <span class="text-xs font-normal">kcal</span></div>
                             </div>
                         </div>
 
@@ -368,21 +368,21 @@
                         </div>
                         <div id="guide-summary-row" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                             <div class="border border-line rounded-md p-3 bg-canvas">
-                                <p class="text-[11px] text-muted">เป้าหมายน้ำหนัก</p>
-                                <p id="guide-weight-delta" class="text-sm font-semibold text-ink tabular mt-0.5">-</p>
+                                <div class="text-[11px] text-muted">เป้าหมายน้ำหนัก</div>
+                                <div id="guide-weight-delta" class="text-sm font-semibold text-ink tabular mt-0.5">-</div>
                             </div>
                             <div class="border border-brandBorder rounded-md p-3 bg-brandSoft">
-                                <p class="text-[11px] text-brand font-medium">ระยะเวลาโดยประมาณ</p>
-                                <p id="guide-eta" class="text-sm font-bold text-brandHover tabular mt-0.5">-</p>
+                                <div class="text-[11px] text-brand font-medium">ระยะเวลาโดยประมาณ</div>
+                                <div id="guide-eta" class="text-sm font-bold text-brandHover tabular mt-0.5">-</div>
                             </div>
                             <div class="border border-line rounded-md p-3 bg-canvas">
-                                <p class="text-[11px] text-muted">ค่า BMI (ปัจจุบัน / เป้าหมาย)</p>
-                                <p id="guide-bmi" class="text-sm font-semibold text-ink tabular mt-0.5">-</p>
+                                <div class="text-[11px] text-muted">ค่า BMI (ปัจจุบัน / เป้าหมาย)</div>
+                                <div id="guide-bmi" class="text-sm font-semibold text-ink tabular mt-0.5">-</div>
                             </div>
                         </div>
-                        <p id="guide-empty-msg" class="text-xs text-muted leading-relaxed">
+                        <div id="guide-empty-msg" class="text-xs text-muted leading-relaxed">
                             กรอกข้อมูลร่างกายและเลือกเป้าหมายรูปร่างทางซ้าย เพื่อรับแนวทางการกิน การจัดมื้อ ปริมาณน้ำดื่ม และระยะเวลาโดยประมาณที่เหมาะกับตัวคุณ
-                        </p>
+                        </div>
                         <ul id="guide-steps-list" class="hidden space-y-2.5 text-xs text-ink leading-relaxed">
                             <!-- Filled by JS -->
                         </ul>
@@ -393,7 +393,7 @@
                                 <span id="age-stage-label" class="text-xs font-semibold text-ink">ช่วงวัย</span>
                                 <span id="age-height-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full"></span>
                             </div>
-                            <p id="age-height-summary" class="text-xs text-muted leading-relaxed mb-2.5"></p>
+                            <div id="age-height-summary" class="text-xs text-muted leading-relaxed mb-2.5"></div>
                             <ul id="age-height-tips" class="space-y-1.5 text-xs text-ink leading-relaxed list-disc pl-4">
                                 <!-- Filled by JS -->
                             </ul>
@@ -406,7 +406,7 @@
                             <h3 class="text-sm font-semibold text-ink">Reality Check: ตรวจสอบความเป็นจริง</h3>
                             <span id="rc-status" class="text-xs font-medium text-brandHover">ผ่านเกณฑ์</span>
                         </div>
-                        <p id="rc-message" class="text-xs sm:text-sm text-muted leading-relaxed mb-4"></p>
+                        <div id="rc-message" class="text-xs sm:text-sm text-muted leading-relaxed mb-4"></div>
                         <button onclick="switchTab('plan')" class="text-xs font-medium text-white bg-brand hover:bg-brandHover px-4 py-2 rounded-md transition">
                             ดูรายการของต้องซื้อและต้นทุนจริง
                         </button>
@@ -414,15 +414,15 @@
 
                 </div>
             </div>
-        </section>
+        </div>
 
         <!-- TAB 2: แผนอาหาร & ของต้องซื้อ -->
-        <section id="tab-plan" class="hidden fade-in space-y-5">
+        <div role="tabpanel" id="tab-plan" class="hidden fade-in space-y-5">
             <!-- Plan Mode Switcher: Cook vs Eat Out -->
             <div class="bg-surface border border-line rounded-lg p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <p class="text-xs font-semibold text-ink">รูปแบบการกินอาหาร</p>
-                    <p class="text-[11px] text-muted mt-0.5">เลือกระหว่างซื้อวัตถุดิบมาทำกินเอง หรือซื้อข้าวกินตามร้านเป็นมื้อๆ เพื่อวางแผนอยู่รอดตามวันจริง</p>
+                    <div class="text-xs font-semibold text-ink">รูปแบบการกินอาหาร</div>
+                    <div class="text-[11px] text-muted mt-0.5">เลือกระหว่างซื้อวัตถุดิบมาทำกินเอง หรือซื้อข้าวกินตามร้านเป็นมื้อๆ เพื่อวางแผนอยู่รอดตามวันจริง</div>
                 </div>
                 <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
                     <button id="plan-mode-cook" onclick="setPlanMode('cook')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition">ซื้อวัตถุดิบทำกินเอง</button>
@@ -435,7 +435,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
                     <div>
                         <h2 id="summary-title" class="text-sm font-semibold text-ink">สรุปแผนภาพรวมของคุณ</h2>
-                        <p id="summary-subtitle" class="text-xs text-muted mt-0.5">สรุปรายรับ รายจ่าย ค่าน้ำมัน ค่าอาหาร และสิ่งที่ต้องทำต่อในที่เดียว</p>
+                        <div id="summary-subtitle" class="text-xs text-muted mt-0.5">สรุปรายรับ รายจ่าย ค่าน้ำมัน ค่าอาหาร และสิ่งที่ต้องทำต่อในที่เดียว</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="inline-flex items-center gap-1.5 text-xs text-ink bg-canvas border border-line rounded-md px-2.5 py-1 cursor-pointer select-none">
@@ -450,27 +450,27 @@
                 </div>
                 <div id="summary-money-strip" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                     <div class="border border-line rounded-md p-2.5 bg-canvas">
-                        <p class="text-[11px] text-muted">งบค่าอาหารจริง</p>
-                        <p id="sum-food-budget" class="text-sm font-semibold text-ink tabular mt-0.5">-</p>
+                        <div class="text-[11px] text-muted">งบค่าอาหารจริง</div>
+                        <div id="sum-food-budget" class="text-sm font-semibold text-ink tabular mt-0.5">-</div>
                     </div>
                     <div class="border border-line rounded-md p-2.5 bg-canvas">
-                        <p class="text-[11px] text-muted">ค่าน้ำมันที่หักแล้ว</p>
-                        <p id="sum-fuel-cost" class="text-sm font-semibold text-ink tabular mt-0.5">0 ฿</p>
+                        <div class="text-[11px] text-muted">ค่าน้ำมันที่หักแล้ว</div>
+                        <div id="sum-fuel-cost" class="text-sm font-semibold text-ink tabular mt-0.5">0 ฿</div>
                     </div>
                     <div class="border border-line rounded-md p-2.5 bg-canvas">
-                        <p id="sum-plan-cost-label" class="text-[11px] text-muted">ค่าอาหารตามแผน</p>
-                        <p id="sum-plan-cost" class="text-sm font-semibold text-ink tabular mt-0.5">-</p>
+                        <div id="sum-plan-cost-label" class="text-[11px] text-muted">ค่าอาหารตามแผน</div>
+                        <div id="sum-plan-cost" class="text-sm font-semibold text-ink tabular mt-0.5">-</div>
                     </div>
                     <div id="sum-net-box" class="border border-brandBorder rounded-md p-2.5 bg-brandSoft">
-                        <p id="sum-net-label" class="text-[11px] text-brand font-medium">เงินคงเหลือสุทธิ</p>
-                        <p id="sum-net-val" class="text-sm font-bold text-brandHover tabular mt-0.5">-</p>
+                        <div id="sum-net-label" class="text-[11px] text-brand font-medium">เงินคงเหลือสุทธิ</div>
+                        <div id="sum-net-val" class="text-sm font-bold text-brandHover tabular mt-0.5">-</div>
                     </div>
                 </div>
                 <ul id="summary-bullets" class="space-y-1.5 text-xs text-ink leading-relaxed list-disc pl-4">
                     <!-- Filled by JS -->
                 </ul>
                 <div id="summary-coach-box" class="hidden border border-brandBorder bg-brandSoft/60 rounded-md p-3.5 space-y-1.5">
-                    <p id="summary-coach-title" class="text-xs font-semibold text-brandHover">คำแนะนำเพื่อให้อยู่รอดและกินดีอยู่ดีไม่ฝืนเกินไป</p>
+                    <div id="summary-coach-title" class="text-xs font-semibold text-brandHover">คำแนะนำเพื่อให้อยู่รอดและกินดีอยู่ดีไม่ฝืนเกินไป</div>
                     <ul id="summary-coach-list" class="space-y-1 text-xs text-ink leading-relaxed list-disc pl-4">
                         <!-- Filled by JS -->
                     </ul>
@@ -482,7 +482,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h3 id="eat-cal-title" class="text-xs sm:text-sm font-semibold text-ink">ปฏิทินวางแผนรายวัน (คลิกวันที่เพื่อสลับ กินร้าน / ทำเอง)</h3>
-                        <p id="eat-cal-counter" class="text-[11px] text-muted mt-0.5">กินตามร้าน 0 วัน · ทำกินเอง 0 วัน</p>
+                        <div id="eat-cal-counter" class="text-[11px] text-muted mt-0.5">กินตามร้าน 0 วัน · ทำกินเอง 0 วัน</div>
                     </div>
                     <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
                         <button id="eat-cal-multi-btn" type="button" onclick="toggleCalMultiSelectMode()" class="px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink transition">เลือกหลายวัน (มือถือ/คลิกทีละหลายวัน)</button>
@@ -508,8 +508,8 @@
                 <div id="cal-day-editor" class="border border-brandBorder bg-brandSoft/40 rounded-md p-3.5 sm:p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-brandBorder/50">
                         <div>
-                            <p id="cal-editor-title" class="text-xs sm:text-sm font-semibold text-brandHover">แผนอาหารเฉพาะวันที่ -</p>
-                            <p id="cal-editor-hint" class="text-[11px] text-muted mt-0.5">ลากเมาส์คลุมหลายวันบนปฏิทินเพื่อเปลี่ยนราคาพร้อมกันทีเดียว หรือคลิกวันเดียวเพื่อแก้แยกวัน</p>
+                            <div id="cal-editor-title" class="text-xs sm:text-sm font-semibold text-brandHover">แผนอาหารเฉพาะวันที่ -</div>
+                            <div id="cal-editor-hint" class="text-[11px] text-muted mt-0.5">ลากเมาส์คลุมหลายวันบนปฏิทินเพื่อเปลี่ยนราคาพร้อมกันทีเดียว หรือคลิกวันเดียวเพื่อแก้แยกวัน</div>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
                             <span id="cal-day-total-badge" class="text-xs font-bold text-brandHover bg-surface border border-brandBorder px-2.5 py-1 rounded-md tabular">กินร้าน 1 มื้อ (50 ฿) + ทำเอง 2 มื้อ</span>
@@ -556,7 +556,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-line">
                     <div>
                         <h2 class="text-base font-semibold text-ink">แผนวัตถุดิบและรายการของต้องซื้อ</h2>
-                        <p class="text-xs text-muted mt-0.5">คำนวณปริมาณจริงจากสารอาหารเป้าหมายต่อวัน และดึงต้นทุนจากราคาห้างที่ถูกที่สุด</p>
+                        <div class="text-xs text-muted mt-0.5">คำนวณปริมาณจริงจากสารอาหารเป้าหมายต่อวัน และดึงต้นทุนจากราคาห้างที่ถูกที่สุด</div>
                     </div>
 
                     <!-- Period Switcher -->
@@ -595,8 +595,8 @@
                 <!-- Separate Seasoning & Cooking Oil Zone -->
                 <div class="mb-5 bg-canvas border border-line rounded-md p-3.5 space-y-2.5">
                     <div>
-                        <p class="text-xs font-semibold text-ink">โซนเครื่องปรุงและน้ำมันปรุงอาหาร (เลือกเฉพาะของที่บ้านหมด)</p>
-                        <p class="text-[11px] text-muted mt-0.5">แยกไว้ต่างหากเพื่อไม่ให้ปนกับอาหารหลัก หากมีติดบ้านอยู่แล้วไม่ต้องกดเลือก</p>
+                        <div class="text-xs font-semibold text-ink">โซนเครื่องปรุงและน้ำมันปรุงอาหาร (เลือกเฉพาะของที่บ้านหมด)</div>
+                        <div class="text-[11px] text-muted mt-0.5">แยกไว้ต่างหากเพื่อไม่ให้ปนกับอาหารหลัก หากมีติดบ้านอยู่แล้วไม่ต้องกดเลือก</div>
                     </div>
                     <div class="flex flex-wrap gap-1.5 text-xs font-medium">
                         <button id="extra-oil" onclick="toggleExtra('oil')" class="px-3 py-1.5 sm:py-1 rounded-md border border-line bg-surface text-muted hover:text-ink transition">+ น้ำมันพืช</button>
@@ -619,16 +619,16 @@
                 <!-- Summary Metrics -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                     <div class="border border-line rounded-md p-4 bg-canvas">
-                        <p id="plan-budget-label" class="text-xs text-muted">งบประมาณที่มี (7 วัน)</p>
-                        <p id="plan-budget-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</p>
+                        <div id="plan-budget-label" class="text-xs text-muted">งบประมาณที่มี (7 วัน)</div>
+                        <div id="plan-budget-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</div>
                     </div>
                     <div class="border border-line rounded-md p-4 bg-canvas">
-                        <p class="text-xs text-muted">ต้นทุนวัตถุดิบรวม (ราคาต่ำสุด)</p>
-                        <p id="plan-cost-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</p>
+                        <div class="text-xs text-muted">ต้นทุนวัตถุดิบรวม (ราคาต่ำสุด)</div>
+                        <div id="plan-cost-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</div>
                     </div>
                     <div id="plan-diff-card" class="border border-line rounded-md p-4 bg-surface">
-                        <p id="plan-diff-label" class="text-xs text-muted">ส่วนต่างงบประมาณ</p>
-                        <p id="plan-diff-val" class="text-xl font-bold tabular mt-1">0 ฿</p>
+                        <div id="plan-diff-label" class="text-xs text-muted">ส่วนต่างงบประมาณ</div>
+                        <div id="plan-diff-val" class="text-xl font-bold tabular mt-1">0 ฿</div>
                     </div>
                 </div>
 
@@ -651,14 +651,14 @@
                 </div>
 
                 <div class="mt-5 pt-4 border-t border-line text-xs text-muted grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-                    <p>ข้อมูลโภชนาการอ้างอิงต่อ 100 กรัม (ดิบ/มาตรฐาน):</p>
-                    <p class="hidden sm:block">&nbsp;</p>
-                    <p>อกไก่ลอกหนัง: 110 kcal, โปรตีน 23g, คาร์บ 0g, ไขมัน 1.5g</p>
-                    <p>หมูสันนอก / สันใน: 120–143 kcal, โปรตีน 21g, ไขมัน 3–5g</p>
-                    <p>หมูสับติดมันน้อย: 200 kcal, โปรตีน 18g, ไขมัน 13g</p>
-                    <p>ปลาดอลลี่ / ซาบะ / กุ้ง: 90–140 kcal, โปรตีน 18–20g</p>
-                    <p>ไข่ไก่ (1 ฟอง ~50g): 72 kcal, โปรตีน 6.3g, ไขมัน 4.8g</p>
-                    <p>ข้าวสารดิบ: 360 kcal, โปรตีน 7g, คาร์บ 79g | ปลากระป๋อง: โปรตีน 18g</p>
+                    <div>ข้อมูลโภชนาการอ้างอิงต่อ 100 กรัม (ดิบ/มาตรฐาน):</div>
+                    <div class="hidden sm:block">&nbsp;</div>
+                    <div>อกไก่ลอกหนัง: 110 kcal, โปรตีน 23g, คาร์บ 0g, ไขมัน 1.5g</div>
+                    <div>หมูสันนอก / สันใน: 120–143 kcal, โปรตีน 21g, ไขมัน 3–5g</div>
+                    <div>หมูสับติดมันน้อย: 200 kcal, โปรตีน 18g, ไขมัน 13g</div>
+                    <div>ปลาดอลลี่ / ซาบะ / กุ้ง: 90–140 kcal, โปรตีน 18–20g</div>
+                    <div>ไข่ไก่ (1 ฟอง ~50g): 72 kcal, โปรตีน 6.3g, ไขมัน 4.8g</div>
+                    <div>ข้าวสารดิบ: 360 kcal, โปรตีน 7g, คาร์บ 79g | ปลากระป๋อง: โปรตีน 18g</div>
                 </div>
             </div>
 
@@ -667,7 +667,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-line">
                     <div>
                         <h2 class="text-base font-semibold text-ink">แผนซื้อข้าวกินตามร้าน (คิดต่อมื้อให้อยู่รอด 1 เดือน)</h2>
-                        <p class="text-xs text-muted mt-0.5">คำนวณค่าข้าวธรรมดา / พิเศษ / เพิ่มไข่ และเทียบกับงบหลังหักค่าน้ำมันและค่าใช้จ่ายคงที่แล้ว</p>
+                        <div class="text-xs text-muted mt-0.5">คำนวณค่าข้าวธรรมดา / พิเศษ / เพิ่มไข่ และเทียบกับงบหลังหักค่าน้ำมันและค่าใช้จ่ายคงที่แล้ว</div>
                     </div>
                     <div class="inline-flex border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
                         <button id="eat-scope-remaining" onclick="setMonthScope('remaining')" class="px-3 py-1.5 rounded bg-surface text-ink border border-line font-semibold transition">ถึงสิ้นเดือน</button>
@@ -678,19 +678,19 @@
                 <!-- Eating-Out 3-Card Summary -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="border border-line rounded-md p-4 bg-canvas">
-                        <p id="eatout-budget-label" class="text-xs text-muted">งบค่าอาหารที่มี (30 วัน)</p>
-                        <p id="eatout-budget-val" class="text-xl font-semibold text-ink tabular mt-1">-</p>
-                        <p id="eatout-fuel-note" class="text-[11px] text-muted mt-0.5"></p>
+                        <div id="eatout-budget-label" class="text-xs text-muted">งบค่าอาหารที่มี (30 วัน)</div>
+                        <div id="eatout-budget-val" class="text-xl font-semibold text-ink tabular mt-1">-</div>
+                        <div id="eatout-fuel-note" class="text-[11px] text-muted mt-0.5"></div>
                     </div>
                     <div class="border border-line rounded-md p-4 bg-canvas">
-                        <p id="eatout-cost-label" class="text-xs text-muted">ค่าข้าวตามร้านรวม (30 วัน)</p>
-                        <p id="eatout-cost-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</p>
-                        <p id="eatout-cost-breakdown" class="text-[11px] text-muted tabular mt-0.5">-</p>
+                        <div id="eatout-cost-label" class="text-xs text-muted">ค่าข้าวตามร้านรวม (30 วัน)</div>
+                        <div id="eatout-cost-val" class="text-xl font-semibold text-ink tabular mt-1">0 ฿</div>
+                        <div id="eatout-cost-breakdown" class="text-[11px] text-muted tabular mt-0.5">-</div>
                     </div>
                     <div id="eatout-diff-card" class="border border-brandBorder rounded-md p-4 bg-brandSoft">
-                        <p id="eatout-diff-label" class="text-xs text-brand font-medium">คงเหลือจากงบประมาณ</p>
-                        <p id="eatout-diff-val" class="text-xl font-bold text-brandHover tabular mt-1">-</p>
-                        <p id="eatout-macro-est" class="text-[11px] text-muted mt-0.5"></p>
+                        <div id="eatout-diff-label" class="text-xs text-brand font-medium">คงเหลือจากงบประมาณ</div>
+                        <div id="eatout-diff-val" class="text-xl font-bold text-brandHover tabular mt-1">-</div>
+                        <div id="eatout-macro-est" class="text-[11px] text-muted mt-0.5"></div>
                     </div>
                 </div>
 
@@ -727,7 +727,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-4 pb-4 mb-5 border-b border-line">
                     <div>
                         <h2 class="text-base font-semibold text-ink">ของหวาน เครื่องดื่ม และมื้อสลับแก้เบื่อ (จากงบที่เหลือ)</h2>
-                        <p id="dessert-subtitle" class="text-xs text-muted mt-0.5">จัดสรรของหวาน น้ำอัดลม น้ำหวาน หรือมาม่าแก้เบื่อข้าวจากงบส่วนต่างหลังซื้อวัตถุดิบหลักครบแล้ว</p>
+                        <div id="dessert-subtitle" class="text-xs text-muted mt-0.5">จัดสรรของหวาน น้ำอัดลม น้ำหวาน หรือมาม่าแก้เบื่อข้าวจากงบส่วนต่างหลังซื้อวัตถุดิบหลักครบแล้ว</div>
                     </div>
                     <button id="dessert-clear-btn" onclick="clearDessertPicks()" class="hidden text-xs font-medium text-muted hover:text-ink border border-line hover:border-gray-300 bg-surface px-3 py-1.5 rounded-md transition">
                         ล้างที่เลือก
@@ -737,17 +737,17 @@
                 <!-- Dessert Budget Summary -->
                 <div id="dessert-summary-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
                     <div class="border border-line rounded-md p-3.5 bg-canvas">
-                        <p id="dessert-surplus-label" class="text-xs text-muted">งบส่วนต่างหลังซื้อของจำเป็น</p>
-                        <p id="dessert-surplus-val" class="text-lg font-semibold text-ink tabular mt-1">0 ฿</p>
+                        <div id="dessert-surplus-label" class="text-xs text-muted">งบส่วนต่างหลังซื้อของจำเป็น</div>
+                        <div id="dessert-surplus-val" class="text-lg font-semibold text-ink tabular mt-1">0 ฿</div>
                     </div>
                     <div class="border border-brandBorder rounded-md p-3.5 bg-brandSoft">
-                        <p class="text-xs text-brand font-medium">ยอดของที่เลือกเพิ่ม</p>
-                        <p id="dessert-picked-val" class="text-lg font-bold text-brandHover tabular mt-1">0 ฿</p>
-                        <p id="dessert-picked-kcal" class="text-[11px] text-brand mt-0.5 tabular">รวมพลังงาน ~0 kcal</p>
+                        <div class="text-xs text-brand font-medium">ยอดของที่เลือกเพิ่ม</div>
+                        <div id="dessert-picked-val" class="text-lg font-bold text-brandHover tabular mt-1">0 ฿</div>
+                        <div id="dessert-picked-kcal" class="text-[11px] text-brand mt-0.5 tabular">รวมพลังงาน ~0 kcal</div>
                     </div>
                     <div id="dessert-net-card" class="border border-line rounded-md p-3.5 bg-canvas">
-                        <p id="dessert-net-label" class="text-xs text-muted">งบเหลือสุทธิ (เก็บเพิ่ม/เครื่องปรุง)</p>
-                        <p id="dessert-net-val" class="text-lg font-semibold text-ink tabular mt-1">0 ฿</p>
+                        <div id="dessert-net-label" class="text-xs text-muted">งบเหลือสุทธิ (เก็บเพิ่ม/เครื่องปรุง)</div>
+                        <div id="dessert-net-val" class="text-lg font-semibold text-ink tabular mt-1">0 ฿</div>
                     </div>
                 </div>
 
@@ -787,15 +787,15 @@
                     </table>
                 </div>
             </div>
-        </section>
+        </div>
 
         <!-- TAB 3: เช็กราคา & แบรนด์แนะนำ (Read-only) -->
-        <section id="tab-prices" class="hidden fade-in space-y-5">
+        <div role="tabpanel" id="tab-prices" class="hidden fade-in space-y-5">
             <div class="bg-surface border border-line rounded-lg p-5 sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4 pb-4 mb-5 border-b border-line">
                     <div>
                         <h2 class="text-base font-semibold text-ink">ตารางเปรียบเทียบราคากลางและแบรนด์แนะนำ (Read-only)</h2>
-                        <p class="text-xs text-muted mt-0.5">ข้อมูลราคาถูกดึงและอัปเดตโดยระบบอัตโนมัติ (ไม่สามารถแก้ไขได้) ไฮไลต์สีฟ้าคือห้างที่ถูกที่สุด</p>
+                        <div class="text-xs text-muted mt-0.5">ข้อมูลราคาถูกดึงและอัปเดตโดยระบบอัตโนมัติ (ไม่สามารถแก้ไขได้) ไฮไลต์สีฟ้าคือห้างที่ถูกที่สุด</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex flex-wrap border border-line rounded-md p-0.5 bg-canvas text-xs font-medium">
@@ -837,13 +837,13 @@
                     </table>
                 </div>
 
-                <p class="mt-4 text-[11px] text-muted leading-relaxed">
+                <div class="mt-4 text-[11px] text-muted leading-relaxed">
                     หมายเหตุ: ข้อมูลราคาดึงจากไฟล์ <code class="bg-canvas border border-line px-1 py-0.5 rounded text-ink">prices-latest.json</code> ที่อัปเดตวันละ 1 ครั้ง เครื่องหมาย <code class="bg-canvas border border-line px-1 py-0.5 rounded text-ink">-</code> หมายถึงแบรนด์/ขนาดนั้นไม่มีวางจำหน่ายในห้างดังกล่าว ราคาหน้าร้านจริงอาจแตกต่างเล็กน้อยตามสาขาและรอบโปรโมชัน
-                </p>
+                </div>
             </div>
-        </section>
+        </div>
 
-    </main>
+    </div>
 
     <!-- Footer -->
     <footer class="border-t border-line bg-surface mt-auto">
@@ -857,9 +857,9 @@
     <div id="reset-modal" onclick="if (event.target === this) closeResetModal()" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
         <div class="bg-surface border border-line rounded-lg max-w-sm w-full p-5 space-y-4">
             <h3 class="text-sm font-semibold text-ink">ยืนยันการล้างข้อมูลทั้งหมด</h3>
-            <p class="text-xs text-muted leading-relaxed">
+            <div class="text-xs text-muted leading-relaxed">
                 ข้อมูลการเงินและเป้าหมายร่างกายที่บันทึกไว้ในเครื่องจะถูกรีเซ็ตกลับเป็นค่าเริ่มต้น
-            </p>
+            </div>
             <div class="flex justify-end gap-2 pt-1">
                 <button onclick="closeResetModal()" class="px-3.5 py-1.5 text-xs font-medium text-muted hover:text-ink border border-line rounded-md transition">
                     ยกเลิก

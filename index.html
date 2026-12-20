@@ -126,6 +126,25 @@
                                         class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 3000">
                                 </div>
                             </div>
+                            <div class="border border-line bg-canvas/60 rounded-md p-3 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-1">
+                                    <span class="text-xs font-semibold text-ink">รายจ่ายเฉพาะเดือนนี้ (ไม่เกิดทุกเดือน)</span>
+                                    <span class="text-[10px] font-medium text-brandHover bg-brandSoft border border-brandBorder px-2 py-0.5 rounded-full">รีเซ็ตเป็น 0 ทุกต้นเดือนใหม่</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="in-oneoff-note" class="block text-[11px] text-muted mb-1">รายการ (ไม่บังคับ)</label>
+                                        <input id="in-oneoff-note" type="text" maxlength="60" oninput="onInputChange()"
+                                            class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand transition" placeholder="เช่น ซ่อมรถ / หาหมอ / ซื้อของ">
+                                    </div>
+                                    <div>
+                                        <label for="in-oneoff" class="block text-[11px] text-muted mb-1">จำนวนเงินเฉพาะเดือนนี้ (บาท)</label>
+                                        <input id="in-oneoff" type="number" min="0" step="50" oninput="onInputChange()"
+                                            class="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="เช่น 1000">
+                                    </div>
+                                </div>
+                                <p id="out-oneoff-hint" class="text-[11px] text-muted">หักเฉพาะเดือนปัจจุบันเท่านั้น เมื่อขึ้นเดือนใหม่ระบบจะล้างค่านี้เป็น 0 ให้อัตโนมัติ</p>
+                            </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label for="in-fuel" class="block text-xs font-medium text-muted mb-1.5">ค่าน้ำมันรถ / ค่าเดินทาง</label>

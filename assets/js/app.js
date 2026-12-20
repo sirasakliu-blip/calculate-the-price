@@ -8,6 +8,9 @@ const DEFAULT_STATE = {
     fixed: null,
     internet: null,
     debt: null,
+    oneOffExpense: null,
+    oneOffNote: '',
+    oneOffMonthKey: '',
     savings: null,
     fuelCost: null,
     fuelPeriod: 'week',
@@ -125,11 +128,18 @@ function sanitizeState(raw) {
     const actNum = merged.activity === null || merged.activity === '' ? null : Number(merged.activity);
     const mealsNum = merged.meals === null || merged.meals === '' ? null : Number(merged.meals);
 
+    const currentCalKey = getCalendarMonthInfo().monthKey;
+    const savedOneOffKey = typeof merged.oneOffMonthKey === 'string' ? merged.oneOffMonthKey : '';
+    const isSameOneOffMonth = !savedOneOffKey || savedOneOffKey === currentCalKey;
+
     return {
         income: parseOptionalNum(merged.income, 0, 10000000),
         fixed: parseOptionalNum(merged.fixed, 0, 10000000),
         internet: parseOptionalNum(merged.internet, 0, 1000000),
         debt: parseOptionalNum(merged.debt, 0, 10000000),
+        oneOffExpense: isSameOneOffMonth ? parseOptionalNum(merged.oneOffExpense, 0, 10000000) : null,
+        oneOffNote: isSameOneOffMonth && typeof merged.oneOffNote === 'string' ? merged.oneOffNote.slice(0, 60) : '',
+        oneOffMonthKey: currentCalKey,
         savings: parseOptionalNum(merged.savings, 0, 10000000),
         fuelCost: parseOptionalNum(merged.fuelCost, 0, 1000000),
         fuelPeriod: merged.fuelPeriod === 'month' ? 'month' : 'week',
@@ -207,6 +217,10 @@ function syncInputs() {
     if (netEl) netEl.value = state.internet !== null ? state.internet : '';
     const debtEl = document.getElementById('in-debt');
     if (debtEl) debtEl.value = state.debt !== null ? state.debt : '';
+    const oneOffEl = document.getElementById('in-oneoff');
+    if (oneOffEl) oneOffEl.value = state.oneOffExpense !== null ? state.oneOffExpense : '';
+    const oneOffNoteEl = document.getElementById('in-oneoff-note');
+    if (oneOffNoteEl) oneOffNoteEl.value = state.oneOffNote || '';
     document.getElementById('in-savings').value = state.savings !== null ? state.savings : '';
     const fuelEl = document.getElementById('in-fuel');
     if (fuelEl) fuelEl.value = state.fuelCost !== null ? state.fuelCost : '';
@@ -590,6 +604,11 @@ function onInputChange() {
     if (netEl) state.internet = parseOptionalNum(netEl.value, 0, 1000000);
     const debtEl = document.getElementById('in-debt');
     if (debtEl) state.debt = parseOptionalNum(debtEl.value, 0, 10000000);
+    const oneOffEl = document.getElementById('in-oneoff');
+    if (oneOffEl) state.oneOffExpense = parseOptionalNum(oneOffEl.value, 0, 10000000);
+    const oneOffNoteEl = document.getElementById('in-oneoff-note');
+    if (oneOffNoteEl) state.oneOffNote = String(oneOffNoteEl.value || '').slice(0, 60);
+    state.oneOffMonthKey = getCalendarMonthInfo().monthKey;
     state.savings = parseOptionalNum(document.getElementById('in-savings').value, 0, 10000000);
     const fuelEl = document.getElementById('in-fuel');
     if (fuelEl) state.fuelCost = parseOptionalNum(fuelEl.value, 0, 1000000);
@@ -679,6 +698,13 @@ function calculateAll() {
         }
     }
 
+    const oneOffHintEl = document.getElementById('out-oneoff-hint');
+    if (oneOffHintEl) {
+        oneOffHintEl.textContent = result.oneOffExpense > 0
+            ? `หักเฉพาะเดือน${result.cal.monthName} ${result.cal.thaiYear} (${result.oneOffNote ? result.oneOffNote + ' ' : ''}${formatMoney(result.oneOffExpense)}) — ขึ้นเดือนใหม่จะรีเซ็ตเป็น 0 อัตโนมัติ`
+            : `เฉพาะเดือน${result.cal.monthName} ${result.cal.thaiYear} — เมื่อขึ้นเดือนใหม่ระบบจะรีเซ็ตเป็น 0 ให้อัตโนมัติ`;
+    }
+
     if (!result.hasBudget) {
         document.getElementById('out-budget-month').textContent = '-';
         document.getElementById('out-budget-week').textContent = '-';
@@ -694,6 +720,7 @@ function calculateAll() {
         const deductedParts = [];
         if (result.internet > 0) deductedParts.push(`เน็ต ${formatMoney(result.internet)}`);
         if (result.debt > 0) deductedParts.push(`หนี้/ผ่อน ${formatMoney(result.debt)}`);
+        if (result.oneOffExpense > 0) deductedParts.push(`เฉพาะเดือนนี้${result.oneOffNote ? ` (${result.oneOffNote})` : ''} ${formatMoney(result.oneOffExpense)}`);
         if (result.monthlyFuel > 0) deductedParts.push(`น้ำมัน ~${formatMoney(result.monthlyFuel)}`);
         const fuelNoteSuffix = deductedParts.length > 0 ? ` (หัก ${deductedParts.join(' · ')} แล้ว)` : '';
         if (result.dailyBudget < 60) {
@@ -1570,6 +1597,7 @@ function renderPlanSummary(ctx) {
         const extraDeductNotes = [];
         if (state.internet > 0) extraDeductNotes.push(`เน็ต ${formatMoney(state.internet)}`);
         if (state.debt > 0) extraDeductNotes.push(`หนี้/ผ่อน ${formatMoney(state.debt)}`);
+        if (state.oneOffExpense > 0) extraDeductNotes.push(`เฉพาะเดือนนี้${state.oneOffNote ? ` (${state.oneOffNote})` : ''} ${formatMoney(state.oneOffExpense)}`);
         if (fuelVal > 0) extraDeductNotes.push(`น้ำมัน ~${formatMoney(fuelVal)}`);
         const deductSuffix = extraDeductNotes.length > 0 ? ` · หัก ${extraDeductNotes.join(', ')} แล้ว` : '';
 

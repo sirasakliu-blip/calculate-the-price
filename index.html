@@ -104,9 +104,21 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label for="in-fixed" class="block text-xs font-medium text-muted mb-1.5">ค่าใช้จ่ายคงที่ (ห้อง/ไฟ/เน็ต)</label>
+                                    <label for="in-fixed" class="block text-xs font-medium text-muted mb-1.5">ค่าห้อง / ค่าน้ำ / ค่าไฟ</label>
                                     <input id="in-fixed" type="number" min="0" step="100" oninput="onInputChange()"
                                         class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ใส่จำนวนเงิน เช่น 5000">
+                                </div>
+                                <div>
+                                    <label for="in-internet" class="block text-xs font-medium text-muted mb-1.5">ค่าเน็ต / ค่าโทรศัพท์</label>
+                                    <input id="in-internet" type="number" min="0" step="50" oninput="onInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ไม่บังคับ เช่น 400">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="in-debt" class="block text-xs font-medium text-muted mb-1.5">ค่าหนี้ / ค่าผ่อนต่อเดือน</label>
+                                    <input id="in-debt" type="number" min="0" step="100" oninput="onInputChange()"
+                                        class="w-full rounded-md border border-line bg-surface px-3 py-2.5 sm:py-2 text-base sm:text-sm text-ink tabular focus:outline-none focus:border-brand transition" placeholder="ไม่บังคับ เช่น ผ่อนรถ/บัตร 2500">
                                 </div>
                                 <div>
                                     <label for="in-savings" class="block text-xs font-medium text-muted mb-1.5">เป้าหมายเงินเก็บ/เดือน</label>

@@ -258,13 +258,16 @@ function computeBudgetAndNutrition(state, nowDate) {
     const hasBudget = state.income !== null;
     const income = hasBudget ? state.income : 0;
     const fixed = state.fixed !== null ? state.fixed : 0;
+    const internet = state.internet !== null && state.internet !== undefined ? Number(state.internet) || 0 : 0;
+    const debt = state.debt !== null && state.debt !== undefined ? Number(state.debt) || 0 : 0;
     const savings = state.savings !== null ? state.savings : 0;
     const fuelRaw = state.fuelCost !== null && state.fuelCost !== undefined ? Number(state.fuelCost) : 0;
     const fuelCost = Number.isFinite(fuelRaw) && fuelRaw > 0 ? fuelRaw : 0;
     const fuelPeriod = state.fuelPeriod === 'month' ? 'month' : 'week';
     const monthlyFuel = fuelPeriod === 'week' ? (fuelCost * (activeDays / 7)) : fuelCost;
 
-    const monthlyBudget = Math.max(0, income - fixed - savings - monthlyFuel);
+    const totalFixedObligations = fixed + internet + debt;
+    const monthlyBudget = Math.max(0, income - totalFixedObligations - savings - monthlyFuel);
     const dailyBudget = monthlyBudget / activeDays;
     const weeklyBudget = dailyBudget * Math.min(7, activeDays);
 
@@ -285,6 +288,9 @@ function computeBudgetAndNutrition(state, nowDate) {
             cal,
             monthScope,
             monthDays: activeDays,
+            internet,
+            debt,
+            totalFixedObligations,
             monthlyFuel,
             monthlyBudget,
             weeklyBudget,
@@ -412,6 +418,9 @@ function computeBudgetAndNutrition(state, nowDate) {
         cal,
         monthScope,
         monthDays: activeDays,
+        internet,
+        debt,
+        totalFixedObligations,
         monthlyFuel,
         monthlyBudget,
         weeklyBudget,

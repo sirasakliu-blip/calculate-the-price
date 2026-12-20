@@ -6,6 +6,8 @@ const STORAGE_KEY = 'kinrod_minimal_state_v4';
 const DEFAULT_STATE = {
     income: null,
     fixed: null,
+    internet: null,
+    debt: null,
     savings: null,
     fuelCost: null,
     fuelPeriod: 'week',
@@ -21,7 +23,7 @@ const DEFAULT_STATE = {
     pace: 'standard',
     planMode: 'cook',
     combineModes: true,
-    planPeriod: 'week',
+    planPeriod: 'month',
     eatEggPrice: 10,
     eatDrinkPerDay: 0,
     eatOutDates: [],
@@ -126,6 +128,8 @@ function sanitizeState(raw) {
     return {
         income: parseOptionalNum(merged.income, 0, 10000000),
         fixed: parseOptionalNum(merged.fixed, 0, 10000000),
+        internet: parseOptionalNum(merged.internet, 0, 1000000),
+        debt: parseOptionalNum(merged.debt, 0, 10000000),
         savings: parseOptionalNum(merged.savings, 0, 10000000),
         fuelCost: parseOptionalNum(merged.fuelCost, 0, 1000000),
         fuelPeriod: merged.fuelPeriod === 'month' ? 'month' : 'week',
@@ -199,6 +203,10 @@ function updateTargetWeightVisibility() {
 function syncInputs() {
     document.getElementById('in-income').value = state.income !== null ? state.income : '';
     document.getElementById('in-fixed').value = state.fixed !== null ? state.fixed : '';
+    const netEl = document.getElementById('in-internet');
+    if (netEl) netEl.value = state.internet !== null ? state.internet : '';
+    const debtEl = document.getElementById('in-debt');
+    if (debtEl) debtEl.value = state.debt !== null ? state.debt : '';
     document.getElementById('in-savings').value = state.savings !== null ? state.savings : '';
     const fuelEl = document.getElementById('in-fuel');
     if (fuelEl) fuelEl.value = state.fuelCost !== null ? state.fuelCost : '';
@@ -578,6 +586,10 @@ function onInputChange() {
 
     state.income = parseOptionalNum(document.getElementById('in-income').value, 0, 10000000);
     state.fixed = parseOptionalNum(document.getElementById('in-fixed').value, 0, 10000000);
+    const netEl = document.getElementById('in-internet');
+    if (netEl) state.internet = parseOptionalNum(netEl.value, 0, 1000000);
+    const debtEl = document.getElementById('in-debt');
+    if (debtEl) state.debt = parseOptionalNum(debtEl.value, 0, 10000000);
     state.savings = parseOptionalNum(document.getElementById('in-savings').value, 0, 10000000);
     const fuelEl = document.getElementById('in-fuel');
     if (fuelEl) state.fuelCost = parseOptionalNum(fuelEl.value, 0, 1000000);
@@ -679,7 +691,11 @@ function calculateAll() {
         document.getElementById('out-budget-week').textContent = formatMoney(result.weeklyBudget);
         document.getElementById('out-budget-day').textContent = Math.round(result.dailyBudget).toLocaleString('th-TH') + ' ฿';
 
-        const fuelNoteSuffix = result.monthlyFuel > 0 ? ` (หักค่าน้ำมันแล้ว ~${formatMoney(result.monthlyFuel)}/เดือน)` : '';
+        const deductedParts = [];
+        if (result.internet > 0) deductedParts.push(`เน็ต ${formatMoney(result.internet)}`);
+        if (result.debt > 0) deductedParts.push(`หนี้/ผ่อน ${formatMoney(result.debt)}`);
+        if (result.monthlyFuel > 0) deductedParts.push(`น้ำมัน ~${formatMoney(result.monthlyFuel)}`);
+        const fuelNoteSuffix = deductedParts.length > 0 ? ` (หัก ${deductedParts.join(' · ')} แล้ว)` : '';
         if (result.dailyBudget < 60) {
             tierBadge.textContent = 'งบน้อยมาก';
             tierBadge.className = 'text-xs font-medium text-ink bg-canvas border border-line px-2.5 py-0.5 rounded-full';
@@ -1265,7 +1281,7 @@ function renderEatOutCalendar(eo) {
     }
     const counterEl = document.getElementById('eat-cal-counter');
     if (counterEl) {
-        counterEl.textContent = `รวม ${eo.totalActiveDays} วัน: กินร้าน ${eo.totalEatOutMeals} มื้อ (${formatMoney(eo.monthlyTotal)}) · ทำกินเอง ${eo.totalCookMeals} มื้อ (เทียบเท่า ~${eo.cookDaysCount} วัน)`;
+        counterEl.textContent = `สรุปรายเดือน (${eo.totalActiveDays} วัน): กินร้าน ${eo.totalEatOutMeals} มื้อ (${formatMoney(eo.monthlyTotal)}) · ทำกินเอง ${eo.totalCookMeals} มื้อ`;
     }
 
     let html = '';
@@ -1551,6 +1567,12 @@ function renderPlanSummary(ctx) {
         const netLabel = document.getElementById('sum-net-label');
         const netVal = document.getElementById('sum-net-val');
 
+        const extraDeductNotes = [];
+        if (state.internet > 0) extraDeductNotes.push(`เน็ต ${formatMoney(state.internet)}`);
+        if (state.debt > 0) extraDeductNotes.push(`หนี้/ผ่อน ${formatMoney(state.debt)}`);
+        if (fuelVal > 0) extraDeductNotes.push(`น้ำมัน ~${formatMoney(fuelVal)}`);
+        const deductSuffix = extraDeductNotes.length > 0 ? ` · หัก ${extraDeductNotes.join(', ')} แล้ว` : '';
+
         if (!eoLive.hasBudget) {
             badgeText = 'รอกรอกงบ';
             netBox.className = 'border border-line rounded-md p-2.5 bg-canvas';
@@ -1558,7 +1580,7 @@ function renderPlanSummary(ctx) {
             netLabel.textContent = 'เงินคงเหลือสุทธิ';
             netVal.className = 'text-sm font-bold text-muted tabular mt-0.5';
             netVal.textContent = '-';
-            bullets.push('ยังไม่ได้กรอกรายรับ — กลับไปแท็บ "คำนวณงบ & เป้าหมาย" เพื่อกรอกรายรับ ค่าใช้จ่ายคงที่ และค่าน้ำมัน เพื่อดูว่ายอดรวมทั้ง 2 โหมดอยู่ในวงเงินหรือไม่');
+            bullets.push('ยังไม่ได้กรอกรายรับ — กลับไปแท็บ "คำนวณงบ & เป้าหมาย" เพื่อกรอกรายรับ ค่าใช้จ่ายคงที่ ค่าเน็ต หนี้/ผ่อน และค่าน้ำมัน เพื่อดูว่ายอดรวมทั้ง 2 โหมดอยู่ในวงเงินหรือไม่');
         } else if (combinedDiff >= 0) {
             badgeText = combinedDiff >= 300 ? 'อยู่ในวงเงิน · อยู่รอดสบาย' : 'อยู่ในวงเงิน · พอดีงบ';
             badgeClass = 'text-xs font-medium text-brandHover bg-brandSoft border border-brandBorder px-2.5 py-0.5 rounded-full';
@@ -1567,7 +1589,7 @@ function renderPlanSummary(ctx) {
             netLabel.textContent = 'เงินคงเหลือสุทธิ';
             netVal.className = 'text-sm font-bold text-brandHover tabular mt-0.5';
             netVal.textContent = '+' + formatMoney(combinedDiff);
-            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eoLive.monthlyBudget)} สำหรับ ${activeDays} วัน (เฉลี่ย ${Math.round(eoLive.dailyBudget)} ฿/วัน${fuelVal > 0 ? ` · หักค่าน้ำมันแล้ว ~${formatMoney(fuelVal)}` : ''})`);
+            bullets.push(`งบค่าอาหารที่มี ${formatMoney(eoLive.monthlyBudget)} สำหรับ ${activeDays} วัน (เฉลี่ย ${Math.round(eoLive.dailyBudget)} ฿/วัน${deductSuffix})`);
             bullets.push(`สรุปผล: ยอดรวมทั้งหมด ${formatMoney(combinedTotal)} อยู่ในวงเงิน และเหลือเงินสุทธิ ${formatMoney(combinedDiff)}`);
         } else {
             badgeText = 'เกินวงเงิน';
@@ -1581,10 +1603,10 @@ function renderPlanSummary(ctx) {
         }
 
         const cookBreakdown = hasCookSelection && eoLive.totalCookMeals > 0
-            ? `ทำกินเอง ${eoLive.totalCookMeals} มื้อ (~${eoLive.cookDaysCount} วัน) = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
+            ? `ทำกินเองตลอด ${activeDays} วัน (${eoLive.totalCookMeals} มื้อ) = ${formatMoney(cookCostActiveDays)} (${cookStoresList})${treatCountActive > 0 ? ` + ของหวาน/น้ำ ${formatMoney(treatTotalActive)}` : ''}`
             : (eoLive.totalCookMeals === 0 ? 'ทำกินเอง 0 มื้อ (0 ฿)' : `ทำกินเอง ${eoLive.totalCookMeals} มื้อ (ยังไม่ได้เลือกวัตถุดิบ)`);
-        const eatBreakdown = `กินตามร้าน ${eoLive.totalEatOutMeals} มื้อ = ${formatMoney(eatOutCost)}`;
-        bullets.push(`รายละเอียดยอดรวม (${activeDays} วัน): ${cookBreakdown} + ${eatBreakdown} = รวม ${formatMoney(combinedTotal)}`);
+        const eatBreakdown = `กินตามร้านตลอด ${activeDays} วัน (${eoLive.totalEatOutMeals} มื้อ) = ${formatMoney(eatOutCost)}`;
+        bullets.push(`รายละเอียดยอดรวมรายเดือน (${activeDays} วัน): ${cookBreakdown} + ${eatBreakdown} = รวม ${formatMoney(combinedTotal)}`);
         if (lastCalc.hasNutrition && lastCalc.targetKcal) {
             bullets.push(`เป้าหมายร่างกายของคุณ: ~${Math.round(lastCalc.targetKcal).toLocaleString('th-TH')} kcal/วัน · โปรตีน ${lastCalc.proteinG} g/วัน`);
         }
